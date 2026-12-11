@@ -93,8 +93,7 @@ input[type=range]{accent-color:var(--yellow)}
 .slot.sel{border-color:var(--yellow);border-style:solid;opacity:1;background:#2c2c55}
 @media (max-height:500px){#hall .page{padding:10px}#hall h2,#count{display:none}}
 @media (prefers-reduced-motion:reduce){#roster button.cur,#vs div{animation:none}}
-</style></head>
-  <script src="mobile.js"></script><body>
+</style></head><body>
 <main id="cc"><div class="top"><div><h1>FIGHTER LAB</h1><div id="slotno">Slot 1</div></div><input id="nm" placeholder="Fighter name" maxlength="16" aria-label="Fighter name"><div class="opts"><button id="back">Menu</button> <button id="myh">Saves</button> <button id="sv">Save</button> <button id="svn">Save new</button> <button id="go" class="pri">Fight!</button></div></div>
 <section class="card"><h2>Look</h2><div class="row" id="parts"></div><div class="edwrap" id="wrap"><span class="piv" id="piv"></span></div><p class="hint" id="hint"></p>
 <div class="row" id="sws"><input type="color" id="col" value="#1b1035" aria-label="Color"></div>
@@ -971,4 +970,4 @@ async function initHeroes(){DB=await openDB();await readAll();
  if(old&&old.parts&&!lsGet('gb-moved')){const i=firstEmpty();if(i>=0){heroes[i]=old;await loadHero(i);await saveTo(i);lsSet('gb-moved',1)}}
  const want=+lsGet('gb-slot')||0,i=heroes[want]||firstEmpty()<0?want:heroes.findIndex(Boolean);await loadHero(i>=0&&i<SLOTS?i:0)}
 setStage('lote');setMode('title');requestAnimationFrame(loop);initHeroes();
-</script></body></html>
+</script><script src="mobile.js"></script></body></html>
