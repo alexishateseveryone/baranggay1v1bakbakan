@@ -386,101 +386,234 @@ const FINISH={
   for(let i=0;i<120;i++){const a=seeded(i)*TAU,[P]=fly(e.x,e.y-20*u,a,(150+seeded(i+1)*1000)*u,0,t,0,3.2),x=P[0]+Math.sin(t*5+i)*16*u*clamp(t),y=P[1]+t*t*(90+seeded(i+2)*90)*u,flip=Math.sin(t*(9+seeded(i+3)*9)+i),w=(8+seeded(i+4)*7)*u;if(y>e.gy+14)continue;
    g.save();g.translate(x,y);g.rotate(i+t*(seeded(i+5)-.5)*8);g.globalAlpha=fade;g.fillStyle=C[i%6];g.fillRect(-w/2,-w*.3*flip,w,w*.6*flip);if(Math.abs(flip)>.9){g.fillStyle='#fff';g.fillRect(-w/2,-w*.15,w,w*.3)}g.restore()}
   g.restore();dustRing(e.x,e.gy,u,t,330,26);for(let i=0;i<2;i++)wave(e.x,e.gy,(t-i*.12)/.7,380*u,u,.26,'#fff0b0')}};
-// ---------- energy finishers: beam, sun rays, lightning, fire beam, void collapse ----------
-// ============================================================
-// shared beam: layered plasma core, turbulence, pressure rings, flare at the hands and a bright head.
-// The beam starts at the attacker's hands and reaches the point of impact.
-function beamBody(k,e,t,o){
- const u=e.u,d=e.d,F=ULT&&ULT.f&&ULT.f.scr,x1=e.x,y=e.y,x0=F?F.x+d*(o.off||40)*F.sc:x1-d*380*u,
-  grow=ease(clamp(t/(o.grow||.14))),fade=fadeOut(k,o.hold||.5),th=o.th*u*grow;
- if(th<2)return{x0,tipx:x0,th:0,fade,y};
- const tipx=x0+(x1-x0)*grow;
- g.save();add();
- glowAt((x0+tipx)/2,y,Math.abs(tipx-x0)/2+80*u,th*1.8,o.c[0],.6*fade);
- g.lineCap='round';
- for(const [w,col,al] of [[2.2,o.c[0],.18],[1.5,o.c[0],.34],[1,o.c[1],.6],[.6,o.c[2],.9],[.3,'#ffffff',1]]){
-  g.strokeStyle=col;g.globalAlpha=al*fade;g.lineWidth=th*w*(.93+.07*Math.sin(t*90+w*7));
-  g.beginPath();g.moveTo(x0,y);g.lineTo(tipx,y);g.stroke()}
+// ---------- energy projectiles: gathered in the hands, thrown across the stage, then they land ----------
+// movesets.js starts a projectile with projBeat(); it is drawn every frame by drawProj() just before the finisher impact.
+// beat flags: pc = charging beat, proj = release beat (b.d is the flight time, b.hold = extra time the projectile stays on the target)
+let PROJ=null;
+const PAL={qigong:['#1f6bff','#6fc8ff','#eaffff'],solar:['#ff9a14','#ffd870','#fffbe8'],storm:['#6a58ff','#b9a8ff','#ffffff'],ember:['#a01a04','#ff7a14','#ffe9a0'],void:['#7a30ff','#c9a0ff','#ffffff']};
+// live position of a hand ('h1', 'h2' or 'mid' between both) and of the opponent's chest, in screen space
+const pHand=(f,j)=>{const S=f.scr,X=f.X;if(!S||!X)return[W/2,H*.6];const p=k=>[S.x+S.dir*X[k+'x']*S.sc,S.gy+(X[k+'y']-f.y)*S.sc];if(j!='mid')return p(j);const a=p('h1'),b=p('h2');return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+const pTarget=(o,f)=>{if(!o||!o.scr){const S=f.scr;return[S.x+S.dir*480,S.gy-90*S.sc]}return[o.scr.x-f.scr.dir*14*o.scr.sc,o.scr.gy-(80+o.y)*o.scr.sc]};
+function pGeo(P,hand){const f=P.f,H0=pHand(f,hand),T0=pTarget(P.o,f),dx=T0[0]-H0[0],dy=T0[1]-H0[1];return{H:H0,T:T0,L:Math.hypot(dx,dy)||1,a:Math.atan2(dy,dx),u:f.scr.sc}}
+// a glowing strip on the floor between the two fighters
+function floorLight(P,col,a){const f=P.f,o=P.o;if(!o||!o.scr||a<=.01)return;const x0=f.scr.x,x1=o.scr.x,y=(f.scr.gy+o.scr.gy)/2,u=f.scr.sc;g.save();add();g.globalAlpha=clamp(a);g.drawImage(glow(col),Math.min(x0,x1),y-26*u,Math.max(8,Math.abs(x1-x0)),52*u);g.restore()}
+const strokePath=(B,m)=>{g.beginPath();for(let i=0;i<(m||B.length);i++)g[i?'lineTo':'moveTo'](B[i][0],B[i][1]);g.stroke()};
+
+// called from ultStep on every frame of a charging or releasing beat
+function projBeat(U,b,u){const f=U.f,o=f.opp;
+ if(b.pc){if(!PROJ||PROJ.U!==U||PROJ.i!==U.i)PROJ={U,i:U.i,style:f.style,f,o,t:0,mode:'charge',cu:0,life:1e9};PROJ.cu=u}
+ if(b.proj&&(!PROJ||PROJ.U!==U||PROJ.fire!==U.i)){const P=PROJ&&PROJ.U===U?PROJ:(PROJ={U,style:f.style,f,o});
+  Object.assign(P,{i:U.i,fire:U.i,mode:'fire',t:0,travel:b.d,hold:b.hold||0,cu:1});P.life=b.d+(b.hold||0)+({qigong:1000,solar:900,storm:600,ember:700,void:150}[f.style]||800);projFire(P)}}
+// the moment of release: dust kicked back, camera punch, a low thump
+function projFire(P){const f=P.f,d=P.U.dir;
+ for(const side of [-1,1])cloud(f.p.x-d*24,f.p.z+side*14,{r:rnd(18,28),life:900,vx:-d*rnd(100,260),vz:side*rnd(40,120),vh:rnd(20,60)});
+ rock(f.p.x-d*20,f.p.z,{r:rnd(2.5,5),h:4,vx:-d*rnd(60,180),vz:rnd(-90,90),vh:rnd(150,300),life:1800});
+ shake=Math.max(shake,28);punch=Math.max(punch,.05);sfx('heavyhit',.7,.55)||beep(110,.4,'sawtooth')}
+function drawProj(real){const P=PROJ;if(!P)return;
+ if(P.U!==ULT){if(P.mode=='charge'){PROJ=null;return}if(freeze<=0&&!IMP)P.t+=real}
+ if(!P.f.scr||!PFX[P.style]){PROJ=null;return}
+ g.save();try{PFX[P.style](P)}finally{g.restore()}
+ if(PROJ&&P.t>P.life)PROJ=null}
+
+// ================= QIGONG: a real energy beam =================
+function qiCharge(P){const c=PAL.qigong,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,fl=P.t/60|0,[x,y]=pHand(f,'mid'),r=(8+Math.pow(cu,1.35)*54)*u;
+ shake=Math.max(shake,1.5+cu*5);g.save();add();
+ // light pooling at the feet, rings spreading out across the floor
+ glowAt(S.x,S.gy,(70+170*cu)*u,(16+34*cu)*u,c[0],.7*cu+.1);
+ for(let i=0;i<3;i++){const q=(t*.8+i/3)%1;g.strokeStyle=c[1];g.globalAlpha=(1-q)*.5*cu;g.lineWidth=2.5*u;g.beginPath();g.ellipse(S.x,S.gy,ease(q)*230*u,ease(q)*230*u*.24,0,0,TAU);g.stroke()}
  g.globalAlpha=1;
- // plasma streaming along the beam
- for(let i=0;i<(HQ?44:26);i++){const s=(seeded(i)+t*(1.6+seeded(i+1)))%1,px=x0+(tipx-x0)*s,py=y+(seeded(i+2)-.5)*th*1.5,r=(10+seeded(i+3)*22)*u;
-  puffAt(px,py,r,o.c[1],.38*fade*(1-Math.abs(py-y)/(th*.9)),i+t*4,i)}
- // pressure rings sliding down the beam
- g.strokeStyle=o.c[2];g.lineWidth=2*u;
- for(let i=0;i<7;i++){const s=(t*2.4+i/7)%1,px=x0+(tipx-x0)*s;g.globalAlpha=.5*fade*Math.sin(s*Math.PI);g.beginPath();g.ellipse(px,y,th*.1,th*.7,0,0,TAU);g.stroke()}
+ // energy drawn in from all around
+ for(let i=0;i<(HQ?40:26);i++){const ph=(t*1.1+seeded(i))%1,ph2=Math.max(0,ph-.07),sp=i%2?1:-1,R0=(40+seeded(i+1)*250)*u,an0=seeded(i+2)*TAU,
+   R=R0*Math.pow(1-ph,1.4)+r*.6,an=an0+ph*2.4*sp,R2=R0*Math.pow(1-ph2,1.4)+r*.6,an2=an0+ph2*2.4*sp;
+  streak([x+Math.cos(an)*R,y+Math.sin(an)*R*.78],[x+Math.cos(an2)*R2,y+Math.sin(an2)*R2*.78],(1.4+seeded(i+3)*2.2)*u,i%3?c[1]:c[2],Math.min(1,ph*4)*(.3+cu*.7))}
+ // the sphere: layered plasma, hot core, spinning rings
+ glowAt(x,y,r*3.4,r*3.4,c[0],.55);glowAt(x,y,r*2.1,r*2.1,c[1],.8);
+ for(let i=0;i<5;i++){const a=t*(3+i*.7)*(i%2?1:-1)+i*1.3;puffAt(x+Math.cos(a)*r*.38,y+Math.sin(a)*r*.3,r*(.75+seeded(i)*.3),i%2?c[0]:c[1],.45,a*.7,i)}
+ glowAt(x,y,r*.8,r*.8,'#ffffff',.7);
+ g.strokeStyle=c[2];g.lineWidth=2.2*u;g.globalAlpha=.7;g.beginPath();g.ellipse(x,y,r*1.35,r*.42,t*3,0,TAU);g.stroke();g.beginPath();g.ellipse(x,y,r*1.25,r*.38,-t*2.2+1,0,TAU);g.stroke();g.globalAlpha=1;
+ if(cu>.2){g.lineJoin='round';for(let i=0;i<5;i++){const an=seeded(i+fl*7)*TAU,Ls=r*(1.5+seeded(i+fl)*1.6),Bt=boltPath(x,y,x+Math.cos(an)*Ls,y+Math.sin(an)*Ls*.8,14*u,fl*11+i);
+  for(const [w,col,al] of [[6,c[0],.35],[2,c[2],.95]]){g.strokeStyle=col;g.globalAlpha=al;g.lineWidth=w*u;strokePath(Bt)}}g.globalAlpha=1}
+ g.restore()}
+function qiBeam(P){const c=PAL.qigong,{H:H0,L,a,u}=pGeo(P,'mid'),t=P.t,Tt=P.travel,cut=Tt+520,grow=clamp(t/90),wm=t<cut?1:Math.pow(clamp(1-(t-cut)/420),.8),
+  th=88*u*grow*wm*(1+.05*Math.sin(t*.07)),far=L+W*1.1,head=t<Tt?L*clamp(t/Tt):Math.min(far,L+(t-Tt)*4.2),tail=t<cut?0:Math.min(head,(t-cut)*4.6);
+ if(t<cut)shake=Math.max(shake,12);
+ g.save();floorLight(P,c[0],.5*wm*grow);g.translate(H0[0],H0[1]);g.rotate(a);add();
+ const prof=x=>{const s=x/u,cap=th*.55;let p=.55+.45*clamp(s/130);const d=head-x;if(d<cap)p*=Math.sqrt(Math.max(0,1-Math.pow(1-d/cap,2)));if(tail>0){const e=x-tail;if(e<cap)p*=Math.sqrt(Math.max(0,1-Math.pow(1-e/cap,2)))}return p};
+ if(head-tail>4&&th>2){const N=56,seg=i=>tail+(head-tail)*i/N;
+  g.globalAlpha=.55*wm;g.drawImage(glow(c[0]),tail-th*.8,-th*1.7,head-tail+th*1.6,th*3.4);g.globalAlpha=1;
+  for(const [k,col,al,ph] of [[1,c[0],.3,0],[.74,c[1],.5,1.7],[.5,c[1],.8,3.1],[.28,c[2],.95,4.3],[.12,'#ffffff',1,5.2]]){
+   g.fillStyle=col;g.globalAlpha=al*wm;g.beginPath();
+   for(let i=0;i<=N;i++){const x=seg(i),w=th*k*.5*prof(x)*(1+.07*Math.sin(x/u*.06-t*.05+ph)+.04*Math.sin(x/u*.17-t*.1+ph*2));i?g.lineTo(x,-w):g.moveTo(x,-w)}
+   for(let i=N;i>=0;i--){const x=seg(i),w=th*k*.5*prof(x)*(1+.07*Math.sin(x/u*.06-t*.05+ph+2)+.04*Math.sin(x/u*.17-t*.1+ph*2+1));g.lineTo(x,w)}
+   g.closePath();g.fill()}
+  // twisting energy strands
+  g.lineWidth=2.2*u;g.lineJoin='round';for(let s=0;s<3;s++){g.strokeStyle=s?c[2]:'#ffffff';g.globalAlpha=.75*wm;g.beginPath();for(let i=0;i<=N;i++){const x=seg(i),y=Math.sin(x/u*.05-t*.028+s*2.09)*th*.26*prof(x);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  // streaks of light racing down its length
+  g.lineCap='round';for(let i=0;i<16;i++){const lane=(seeded(i)-.5)*th*.6*prof(tail+(head-tail)*.5),len=(70+seeded(i+9)*160)*u,x0=tail+((seeded(i+3)+t*.0024*(1+seeded(i)))%1)*(head-tail),xa=Math.max(tail,x0-len),xb=Math.min(head-th*.2,x0);
+   if(xb<=xa)continue;g.strokeStyle=i%2?'#ffffff':c[2];g.globalAlpha=.55*wm;g.lineWidth=(1+seeded(i+5)*1.8)*u;g.beginPath();g.moveTo(xa,lane);g.lineTo(xb,lane);g.stroke()}
+  g.globalAlpha=1;
+  for(let i=0;i<(HQ?36:20);i++){const s=(seeded(i+40)+t*.0016*(1+seeded(i+41)*.8))%1,x=tail+(head-tail)*s,y=(seeded(i+42)-.5)*th*(.85+s*.5);puffAt(x,y,(14+seeded(i+43)*24)*u,c[1],.32*wm*(1-Math.min(1,Math.abs(y)/(th*.75))),i+t*.004,i)}
+  g.strokeStyle=c[2];g.lineWidth=2*u;for(let i=0;i<8;i++){const s=(t*.0026+i/8)%1,x=tail+(head-tail)*s;if(x>head-th*.5)continue;g.globalAlpha=.5*wm*Math.sin(s*Math.PI);g.beginPath();g.ellipse(x,0,th*.09,th*.62*prof(x),0,0,TAU);g.stroke()}
+  g.globalAlpha=1;glowAt(head-th*.1,0,th*1.25,th*1.25,c[1],wm*.8);glowAt(head-th*.1,0,th*.5,th*.5,'#ffffff',wm*.85);
+  if(head<far-1)for(let i=0;i<3;i++){g.strokeStyle=c[2];g.globalAlpha=(.55-i*.15)*wm;g.lineWidth=(3-i)*u;g.beginPath();g.ellipse(head+(8+i*16)*u,0,th*(.18+i*.1),th*(.55+i*.2),0,-1.25,1.25);g.stroke()}
+  g.globalAlpha=1}
+ // flare at the palms
+ const fl=grow*(t<cut?1:wm);glowAt(0,0,th*1.1,th*1.1,c[1],fl*.8);glowAt(0,0,th*.5,th*.5,'#ffffff',fl*.8);glowAt(0,0,th*.1,th*2.2,c[2],fl*.6);
+ // the beam grinding into the target, throwing energy forward and back
+ if(t>Tt&&wm>.02){const s=t/1000;glowAt(L,0,th*1.7,th*1.7,c[1],.6*wm*(.8+.2*Math.sin(t*.09)));glowAt(L,0,th*.7,th*.7,'#ffffff',.7*wm);
+  for(let j=0;j<3;j++){const age=(s+j*.17)%.5;sparkSpray(L,0,u,age,{n:26,dir:0,cone:1.5,v:1250,grav:0,life:.5,col:c[1],core:'#ffffff',seed:j*31+3});sparkSpray(L,0,u,age,{n:14,dir:Math.PI,cone:1.8,v:800,grav:0,life:.4,col:c[2],core:'#ffffff',seed:j*17+9})}}
+ g.restore()}
+
+// ================= SOLAR: a sun gathered overhead, then thrown like a spear =================
+function sunCharge(P){const c=PAL.solar,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,hp=pHand(f,'mid'),r=(10+Math.pow(cu,1.3)*60)*u,x=hp[0],y=hp[1]-r*.75;
+ shake=Math.max(shake,1+cu*4);g.save();add();
+ g.globalAlpha=.42*cu;g.drawImage(glow(c[1]),x-r*.55,-40,r*1.1,Math.max(10,y+40));g.globalAlpha=1;
+ glowAt(S.x,S.gy,(80+150*cu)*u,(18+30*cu)*u,c[0],.7*cu+.1);
+ g.save();g.translate(x,y);g.rotate(t*.55);
+ for(let i=0;i<16;i++){const a=i/16*TAU,l=r*(1.6+.9*seeded(i)+.25*Math.sin(t*7+i*2)),w=.07;g.globalAlpha=(.3+.3*seeded(i+5))*cu*(i%2?.7:1);g.fillStyle=i%2?c[1]:c[2];
+  g.beginPath();g.moveTo(Math.cos(a-w)*r*.9,Math.sin(a-w)*r*.9);g.lineTo(Math.cos(a)*l,Math.sin(a)*l);g.lineTo(Math.cos(a+w)*r*.9,Math.sin(a+w)*r*.9);g.fill()}
+ g.restore();g.globalAlpha=1;
+ glowAt(x,y,r*3.2,r*3.2,c[0],.6);glowAt(x,y,r*1.9,r*1.9,c[1],.85);
+ for(let i=0;i<6;i++){const a=t*(1.2+i*.3)*(i%2?-1:1)+i;puffAt(x+Math.cos(a)*r*.4,y+Math.sin(a)*r*.4,r*(.7+seeded(i)*.35),i%2?c[0]:c[1],.7,a,i)}
+ glowAt(x,y,r*1.15,r*1.15,'#ffffff',1);
+ g.strokeStyle=c[1];g.lineWidth=3*u;for(let i=0;i<3;i++){const a0=t*1.3+i*2.1;g.globalAlpha=.7;g.beginPath();g.arc(x,y,r*(1.05+.1*Math.sin(t*5+i)),a0,a0+.7);g.stroke()}
  g.globalAlpha=1;
- glowAt(x0,y,th*1.9,th*1.9,o.c[1],fade);glowAt(x0,y,th*.9,th*.9,'#ffffff',fade);glowAt(tipx,y,th*1.5,th*1.5,o.c[2],fade);
- g.restore();return{x0,tipx,th,fade,y}}
+ for(let i=0;i<18;i++){const ph=(t*.7+seeded(i))%1,px=x+(seeded(i+1)-.5)*r*3*(.4+ph),py=y+r*.4-ph*170*u;streak([px,py],[px,py+16*u],(1.5+seeded(i+2)*2)*u,c[2],Math.sin(ph*Math.PI)*cu)}
+ g.restore()}
+function sunSpear(P){const c=PAL.solar,{H:H0,L,a,u}=pGeo(P,'h2'),t=P.t,Tt=P.travel,p=clamp(t/Tt),pos=L*Math.pow(p,1.5),A=t<Tt?1:clamp(1-(t-Tt)/450),tl=Math.min(pos+40*u,520*u);
+ if(A<=.01)return;
+ g.save();floorLight(P,c[0],.4*A);g.translate(H0[0],H0[1]);g.rotate(a);add();
+ // light left hanging along the path it flew
+ if(pos>4){g.globalAlpha=.4*A;g.drawImage(glow(c[0]),0,-26*u,pos,52*u);const gr=g.createLinearGradient(0,0,pos,0);gr.addColorStop(0,'rgba(255,216,112,0)');gr.addColorStop(1,'rgba(255,230,160,.9)');g.globalAlpha=A;g.fillStyle=gr;g.fillRect(0,-3*u,pos,6*u)}
+ // the spear: a tapering needle of white-gold with a bright head
+ const Wd=30*u;g.globalAlpha=1;
+ for(const [k,col,al] of [[2.1,c[0],.3],[1.2,c[1],.7],[.6,c[2],.95],[.22,'#ffffff',1]]){g.fillStyle=col;g.globalAlpha=al*A;g.beginPath();g.moveTo(pos+26*u,0);g.lineTo(pos-6*u,-Wd*k*.5);g.lineTo(pos-tl,0);g.lineTo(pos-6*u,Wd*k*.5);g.closePath();g.fill()}
+ g.globalAlpha=1;glowAt(pos,0,78*u,78*u,c[1],A);glowAt(pos,0,34*u,34*u,'#ffffff',A);glowAt(pos,0,6*u,120*u,c[2],.85*A);glowAt(pos,0,170*u,6*u,c[2],.7*A);
+ for(let i=0;i<3;i++){g.strokeStyle=c[2];g.globalAlpha=(.6-i*.15)*A;g.lineWidth=(3-i)*u;g.beginPath();g.ellipse(pos+(30+i*14)*u,0,14*u+i*7*u,30*u+i*12*u,0,-1.2,1.2);g.stroke()}
+ g.globalAlpha=1;if(t<Tt)sparkSpray(pos,0,u,(t/1000)%.3,{n:30,dir:Math.PI,cone:1,v:900,grav:0,life:.3,col:c[1],core:'#ffffff',seed:7});
+ if(t<120){glowAt(0,0,60*u,60*u,c[1],1-t/120);glowAt(0,0,26*u,26*u,'#ffffff',1-t/120)}
+ g.restore()}
 
-// blue plasma beam, then a shockwave of compressed air
-FINISH.qigong=function(k,e,t){const u=e.u;g.save();
- beamBody(k,e,t,{th:74,c:['#1f6bff','#6fc8ff','#eaffff']});
- const s=t-.1;if(s>0){add();const R=260*u*(1+s);glowAt(e.x,e.y,R,R,'#2f7bff',clamp(1-s*1.2));glowAt(e.x,e.y,120*u,120*u,'#eaffff',clamp(1-s*3));
-  sparkSpray(e.x,e.y,u,s,{n:80,v:1300,col:'#6fc8ff',core:'#ffffff',seed:5,floor:e.gy});norm();
-  smokeColumn(e.x,e.y,u,s,14,'#34405a',120,160,9);
-  wave(e.x,e.y,s/.5,380*u,u,1,'#aee0ff');wave(e.x,e.y,(s-.1)/.6,460*u,u,.3,'#6fc8ff');dustRing(e.x,e.gy,u,s,340,26);debris(e.x,e.y,e.gy,u,s,14,800,11)}
- g.restore()};
+// ================= STORM: static gathers in the raised hand, a leader crosses the stage, then the stroke connects =================
+function stormCharge(P){const c=PAL.storm,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,hp=pHand(f,'h2'),r=(5+Math.pow(cu,1.2)*30)*u,x=hp[0],y=hp[1]-18*u,fl=P.t/48|0;
+ shake=Math.max(shake,1+cu*5);g.save();add();g.lineJoin='round';g.lineCap='round';
+ if(seeded(fl*3+1)<.18+cu*.5){const sx=x+(seeded(fl)-.5)*180*u,Bt=boltPath(sx,-30,x,y,80*u,fl*17);
+  for(const [w,col,al] of [[18,c[0],.3],[7,c[1],.7],[2.4,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al;g.lineWidth=w*u;strokePath(Bt)}
+  g.globalAlpha=.07+.08*cu;g.fillStyle='#cfc8ff';g.fillRect(0,0,W,H)}
+ g.globalAlpha=1;
+ for(let i=0;i<5;i++){const an=seeded(i+fl)*TAU,len=(60+seeded(i+9)*170)*u*cu,Bt=boltPath(S.x,S.gy-4*u,S.x+Math.cos(an)*len,S.gy-4*u+Math.sin(an)*len*.24,14*u,i*5+fl);
+  g.strokeStyle=i%2?c[1]:'#ffffff';g.globalAlpha=.8;g.lineWidth=2*u;strokePath(Bt)}
+ g.globalAlpha=1;glowAt(x,y,r*3.4,r*3.4,c[0],.6);glowAt(x,y,r*1.9,r*1.9,c[1],.9);glowAt(x,y,r*.9,r*.9,'#ffffff',1);
+ for(let i=0;i<7;i++){const an=seeded(i+fl*5)*TAU,Ls=r*(1.4+seeded(i+fl)*2.2),Bt=boltPath(x,y,x+Math.cos(an)*Ls,y+Math.sin(an)*Ls,12*u,fl*13+i);
+  for(const [w,col,al] of [[5,c[0],.4],[1.8,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al;g.lineWidth=w*u;strokePath(Bt)}}
+ g.globalAlpha=1;for(let i=0;i<14;i++){const a=t*(4+seeded(i)*3)+i,rr=r*(1.2+seeded(i+2)),px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*.8;streak([px,py],[px-Math.cos(a-.4)*14*u*0,py+8*u],2*u,c[2],.8)}
+ g.restore()}
+function stormFire(P){const c=PAL.storm,{H:H0,T:T0,u}=pGeo(P,'h2'),t=P.t,Tt=P.travel,fl=t/42|0,p=clamp(t/Tt),A=t<Tt?1:clamp(1-(t-Tt-160)/260);
+ if(A<=.01)return;
+ g.save();add();g.lineJoin='round';g.lineCap='round';
+ const rg=Math.min(110*u,Math.hypot(T0[0]-H0[0],T0[1]-H0[1])*.28),path=n=>boltPath(H0[0],H0[1],T0[0],T0[1],rg,n),base=path(901),live=path(901+(fl%5)*7),
+  draw=(Bt,upto,ws,al)=>{const m=Math.max(2,Math.floor((Bt.length-1)*upto)+1);for(const [w,col,a0] of ws){g.strokeStyle=col;g.globalAlpha=a0*al;g.lineWidth=w*u;strokePath(Bt,m)}return Bt[m-1]};
+ if(t<Tt){const tip=draw(live,p,[[10,c[0],.35],[3.4,c[1],.9],[1.2,'#ffffff',1]],1);glowAt(tip[0],tip[1],40*u,40*u,c[1],.9);
+  for(let i=1;i<4;i++){const k=Math.floor(live.length*p*i/4),q=live[Math.min(live.length-1,k)],d=i%2?-1:1,br=boltPath(q[0],q[1],q[0]+(H0[0]<T0[0]?1:-1)*60*u,q[1]+d*70*u,24*u,fl*5+i);g.strokeStyle=c[1];g.globalAlpha=.8;g.lineWidth=1.8*u;strokePath(br)}}
+ else{const f2=seeded(fl)>.2?1:.45;
+  draw(base,1,[[30,c[0],.3],[12,c[1],.7],[5,c[2],.95],[2,'#ffffff',1]],A*f2);draw(live,1,[[10,c[1],.5],[2,'#ffffff',.9]],A*f2);
+  for(let i=6;i<base.length-6;i+=7){if(seeded(i+fl)<.5)continue;const q=base[i],d=seeded(i)<.5?-1:1,br=boltPath(q[0],q[1],q[0]+d*(20+seeded(i+1)*50)*u,q[1]+d*(60+seeded(i+2)*90)*u,22*u,i+fl);g.strokeStyle=c[1];g.globalAlpha=.7*A;g.lineWidth=2*u;strokePath(br)}
+  if(t-Tt<120){g.globalAlpha=.25*(1-(t-Tt)/120)*A;g.fillStyle='#e4deff';g.fillRect(0,0,W,H)}}
+ g.globalAlpha=1;glowAt(H0[0],H0[1],60*u,60*u,c[1],A);glowAt(H0[0],H0[1],26*u,26*u,'#ffffff',A);glowAt(T0[0],T0[1],(t<Tt?30+60*p:110)*u,(t<Tt?30+60*p:110)*u,c[1],A*(t<Tt?p:1));
+ g.restore()}
 
-// slim white-gold beam with a rotating burst of light rays at the point of impact
-FINISH.solar=function(k,e,t){const u=e.u;g.save();
- beamBody(k,e,t,{th:44,grow:.1,c:['#ff9a14','#ffd870','#fffbe8']});
- const s=t-.08;if(s>0){const f=clamp(1-s*.9);add();
-  g.save();g.translate(e.x,e.y);g.rotate(s*.6);
-  for(let i=0;i<14;i++){const a=i/14*TAU,l=(220+seeded(i)*260)*u*(.4+ease(clamp(s*4))*.6),w=.05;g.globalAlpha=.55*f*(i%2?.6:1);g.fillStyle=i%2?'#ffd870':'#fffbe8';
-   g.beginPath();g.moveTo(Math.cos(a-w)*30*u,Math.sin(a-w)*30*u);g.lineTo(Math.cos(a)*l,Math.sin(a)*l);g.lineTo(Math.cos(a+w)*30*u,Math.sin(a+w)*30*u);g.fill()}
-  g.restore();g.globalAlpha=1;
-  glowAt(e.x,e.y,300*u,300*u,'#ff9a14',f);glowAt(e.x,e.y,150*u,150*u,'#fffbe8',clamp(1-s*2.4));
-  glowAt(e.x,e.y,700*u*(.6+s),20*u,'#fff4c0',clamp(1-s*1.6));
-  for(let i=0;i<14;i++){const a=i/14*TAU+seeded(i),d=(1-Math.exp(-4*s))*(60+seeded(i+3)*140)*u;flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-s*40*u,(30+s*30)*u,clamp(s/.9),(1-clamp(s/.9))*.7,i)}
-  sparkSpray(e.x,e.y,u,s,{n:70,v:1300,col:'#ffd870',core:'#ffffff',seed:17,floor:e.gy});norm();
-  wave(e.x,e.y,s/.5,360*u,u,1,'#ffe9a0');wave(e.x,e.gy,s/.7,420*u,u,.26,'#ffd0a0');dustRing(e.x,e.gy,u,s,320,24)}
- g.restore()};
+// ================= EMBER: fire gathered in the hand, then a phoenix of flame flies across =================
+function emberCharge(P){const c=PAL.ember,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,hp=pHand(f,'h2'),r=(10+Math.pow(cu,1.2)*48)*u,x=hp[0],y=hp[1];
+ shake=Math.max(shake,1+cu*4);g.save();add();
+ glowAt(S.x,S.gy,(70+130*cu)*u,(16+26*cu)*u,'#ff7a14',.6*cu+.1);glowAt(x,y,r*3,r*3,'#ff5a10',.5);
+ for(let i=0;i<(HQ?34:20);i++){const age=(t*1.5+seeded(i))%1,a=seeded(i+1)*TAU+t*(3+seeded(i+2)*3),rr=r*(.2+seeded(i+3)*.55);
+  flame(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.9-age*r*.9,r*(.55+seeded(i+4)*.45)*(1-age*.4),age,.85*Math.min(1,(1-age)*2.2),i)}
+ glowAt(x,y,r*1.2,r*1.2,'#fff0c0',.9*cu+.1);
+ for(let i=0;i<16;i++){const ph=(t*.8+seeded(i))%1,px=x+(seeded(i+1)-.5)*r*2.4,py=y-ph*150*u;streak([px,py],[px,py+14*u],(1.4+seeded(i+2)*2)*u,'#ffd070',Math.sin(ph*Math.PI)*cu)}
+ g.restore()}
+function emberFire(P){const c=PAL.ember,{H:H0,L,a,u}=pGeo(P,'h2'),t=P.t,Tt=P.travel,p=clamp(t/Tt),pos=L*Math.pow(p,1.25),A=t<Tt?1:clamp(1-(t-Tt)/260);
+ if(A<=.01)return;
+ const ca=Math.cos(a),sa=Math.sin(a),hx=H0[0]+ca*pos,hy=H0[1]+sa*pos,nx=-sa,ny=ca;
+ g.save();floorLight(P,'#ff7a14',.5*A);add();
+ for(let i=0;i<(HQ?60:36);i++){const s=i/60,d=s*Math.min(pos+30*u,420*u),wob=Math.sin(t*.02+i*.9)*14*u*s;flame(hx-ca*d+nx*wob,hy-sa*d+ny*wob-s*20*u,(48-s*18)*u,.04+s*.5,(1-s*.7)*.95*A,i)}
+ const flap=.75+.25*Math.sin(t*.03);
+ for(const side of [-1,1])for(let i=0;i<20;i++){const s=i/20,back=s*230*u*Math.min(1,pos/(120*u)),out=side*70*u*Math.sin(s*Math.PI*.9)*flap*Math.min(1,pos/(80*u));
+  flame(hx-ca*back+nx*out,hy-sa*back+ny*out,(28-s*12)*u,.03+s*.45,.9*(1-s*.5)*A,i+side*30)}
+ glowAt(hx,hy,100*u,100*u,'#ff5a10',A*.8);
+ for(let i=0;i<14;i++){const an=seeded(i)*TAU+t*.01,rr=seeded(i+1)*24*u;flame(hx+Math.cos(an)*rr,hy+Math.sin(an)*rr,(30+seeded(i+2)*16)*u,seeded(i+3)*.35,.95*A,i)}
+ glowAt(hx,hy,34*u,34*u,'#fff0c0',A*.9);norm();
+ for(let i=0;i<10;i++)puffAt(hx-ca*(90+i*34)*u,hy-sa*(90+i*34)*u-i*5*u,(22+i*3)*u,'#1a1418',.3*(1-i/10)*A,i,i);
+ g.restore()}
 
-// lightning calls down from above: forked bolts, a flickering strike and arcing ground discharge
+// ================= VOID: a dark sphere that drags the stage into itself =================
+function voidOrb(x,y,R,u,t,warpOn){const c=PAL.void;
+ if(warpOn&&HQ)warp(x,y,R*1.9,R*.7,1.1);
+ g.save();add();glowAt(x,y,R*3,R*3,c[0],.5);g.restore();
+ const gr=g.createRadialGradient(x,y,0,x,y,R*1.5);gr.addColorStop(0,'rgba(2,0,6,1)');gr.addColorStop(.62,'rgba(8,0,18,.97)');gr.addColorStop(1,'rgba(90,30,170,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,R*1.5,0,TAU);g.fill();
+ g.save();add();g.lineWidth=3*u;for(let i=0;i<4;i++){g.strokeStyle=i%2?c[0]:c[2];g.globalAlpha=.85*(1-i*.15);g.beginPath();g.ellipse(x,y,R*(1.15+i*.26),R*(.34+i*.08),-.4+t*(i%2?2.4:-2),0,TAU);g.stroke()}g.restore()}
+function voidPull(x,y,R,u,t,q,seed,n){g.save();add();for(let i=0;i<n;i++){const ph=clamp(q*1.1+seeded(i+seed)*.3-.1),a0=seeded(i+seed+1)*TAU,r0=(160+seeded(i+seed+2)*240)*u,r=r0*(1-ph*ph)+R*.5,a=a0+ph*3.2,sz=(1.2+seeded(i+seed+3)*2.6)*u;
+  g.globalAlpha=Math.min(1,ph*3)*(1-ph*.4)*.7;g.fillStyle=i%3?'#d9c2ff':'#ffffff';g.save();g.translate(x+Math.cos(a)*r,y+Math.sin(a)*r*.62);g.rotate(a*2+i);g.fillRect(-sz,-sz*.6,sz*2,sz*1.2);g.restore()}g.restore()}
+function voidCharge(P){const c=PAL.void,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,[x,y]=pHand(f,'mid'),r=(6+Math.pow(cu,1.3)*38)*u;
+ shake=Math.max(shake,1+cu*4);
+ g.save();g.translate(S.x,S.gy);g.scale(1,.26);const fg=g.createRadialGradient(0,0,0,0,0,(60+160*cu)*u);fg.addColorStop(0,'rgba(8,0,20,'+(.75*cu)+')');fg.addColorStop(1,'rgba(8,0,20,0)');g.fillStyle=fg;g.beginPath();g.arc(0,0,(60+160*cu)*u,0,TAU);g.fill();g.restore();
+ voidPull(x,y,r,u,t,(t*.8)%1,0,HQ?30:20);voidOrb(x,y,r,u,t,1)}
+function voidFire(P){const c=PAL.void,{H:H0,L,a,u}=pGeo(P,'mid'),t=P.t,Tt=P.travel,hold=Math.max(1,P.hold),p=clamp(t/Tt),pos=L*Math.pow(p,1.25),q=t<Tt?0:clamp((t-Tt)/hold),
+  hx=H0[0]+Math.cos(a)*pos,hy=H0[1]+Math.sin(a)*pos,R=(34+24*p)*u*(1-.6*q*q);
+ g.save();floorLight(P,'#7a30ff',.25);
+ for(let i=0;i<14;i++){const d=(10+i*30)*u;if(d>pos+10)break;{g.save();add();puffAt(hx-Math.cos(a)*d+Math.sin(a)*Math.sin(t*.01+i)*10*u,hy-Math.sin(a)*d,R*(.85-i*.04),'#7a30ff',.3*(1-i/14),i,i);g.restore()}}
+ voidPull(hx,hy,R,u,t/1000,t<Tt?(t/1000*.9)%1:.25+q*.75,50,HQ?34:22);
+ voidOrb(hx,hy,R,u,t/1000,1);
+ if(q>0){g.save();add();glowAt(hx,hy,R*2.4,R*2.4,'#ffffff',Math.pow(q,4)*.9);g.restore()}
+ g.restore()}
+
+const PFX={
+ qigong:P=>P.mode=='charge'?qiCharge(P):qiBeam(P),solar:P=>P.mode=='charge'?sunCharge(P):sunSpear(P),storm:P=>P.mode=='charge'?stormCharge(P):stormFire(P),
+ ember:P=>P.mode=='charge'?emberCharge(P):emberFire(P),void:P=>P.mode=='charge'?voidCharge(P):voidFire(P)};
+{const ds=drawSpecial;drawSpecial=function(real){drawProj(real);ds(real)}}
+
+// ================= finisher impacts: what happens where the projectile lands =================
+// blue plasma bursts outward along the line of fire with a shockwave of compressed air
+FINISH.qigong=function(k,e,t){const u=e.u;g.save();add();const R=300*u*(1+t*.6);glowAt(e.x,e.y,R,R,'#2f7bff',clamp(1-t*1.3));glowAt(e.x,e.y,150*u,150*u,'#eaffff',clamp(1-t*3.2));
+ sparkSpray(e.x,e.y,u,t,{n:90,v:1300,col:'#6fc8ff',core:'#ffffff',seed:5,floor:e.gy,dir:e.d>0?0:Math.PI,cone:2.4});norm();
+ smokeColumn(e.x,e.y,u,t,14,'#34405a',120,160,9);
+ wave(e.x,e.y,t/.5,380*u,u,1,'#aee0ff');wave(e.x,e.y,(t-.1)/.6,460*u,u,.3,'#6fc8ff');dustRing(e.x,e.gy,u,t,340,26);debris(e.x,e.y,e.gy,u,t,14,800,11);g.restore()};
+// a pillar of sunlight drops on the spot where the spear lands, with a flare of rotating rays
+FINISH.solar=function(k,e,t){const u=e.u,f=clamp(1-t*.9);g.save();add();
+ const pw=(70+ease(clamp(t*4))*60)*u*clamp(1-t*.7);g.globalAlpha=.9*f;g.drawImage(glow('#ffd870'),e.x-pw,-60,pw*2,e.gy+60);g.globalAlpha=.8*f;g.drawImage(glow('#fffbe8'),e.x-pw*.4,-60,pw*.8,e.gy+60);g.globalAlpha=1;
+ g.save();g.translate(e.x,e.y);g.rotate(t*.6);
+ for(let i=0;i<14;i++){const a=i/14*TAU,l=(220+seeded(i)*260)*u*(.4+ease(clamp(t*4))*.6),w=.05;g.globalAlpha=.55*f*(i%2?.6:1);g.fillStyle=i%2?'#ffd870':'#fffbe8';
+  g.beginPath();g.moveTo(Math.cos(a-w)*30*u,Math.sin(a-w)*30*u);g.lineTo(Math.cos(a)*l,Math.sin(a)*l);g.lineTo(Math.cos(a+w)*30*u,Math.sin(a+w)*30*u);g.fill()}
+ g.restore();g.globalAlpha=1;
+ glowAt(e.x,e.y,300*u,300*u,'#ff9a14',f);glowAt(e.x,e.y,150*u,150*u,'#fffbe8',clamp(1-t*2.4));glowAt(e.x,e.y,700*u*(.6+t),20*u,'#fff4c0',clamp(1-t*1.6));
+ for(let i=0;i<14;i++){const a=i/14*TAU+seeded(i),d=(1-Math.exp(-4*t))*(60+seeded(i+3)*140)*u;flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-t*40*u,(30+t*30)*u,clamp(t/.9),(1-clamp(t/.9))*.7,i)}
+ sparkSpray(e.x,e.y,u,t,{n:70,v:1300,col:'#ffd870',core:'#ffffff',seed:17,floor:e.gy});norm();
+ wave(e.x,e.y,t/.5,360*u,u,1,'#ffe9a0');wave(e.x,e.gy,t/.7,420*u,u,.26,'#ffd0a0');dustRing(e.x,e.gy,u,t,320,24);g.restore()};
+// a second, heavier bolt falls from the sky onto the target, with arcs crawling over the ground
 FINISH.storm=function(k,e,t){const u=e.u,fade=fadeOut(k,.6),fl=(t*34)|0;g.save();
  add();glowAt(e.x,e.y-260*u,260*u,520*u,'#5a48ff',.3*fade);
  if(t<1){g.lineJoin='round';g.lineCap='round';
   for(let b=0;b<3;b++){const on=b==1||seeded(fl+b*5)>.35;if(!on)continue;
    const sx=e.x+(b-1)*(60+seeded(fl)*40)*u,P=boltPath(sx,e.y-720*u,e.x+(seeded(b+fl)-.5)*16*u,e.y,70*u,fl*7+b*31),a=b==1?1:.6;
-   for(const [w,col,al] of [[22,'#6a58ff',.25],[9,'#b9a8ff',.6],[3.2,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al*a*fade;g.lineWidth=w*u*(b==1?1:.6);g.beginPath();P.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.stroke()}
+   for(const [w,col,al] of [[22,'#6a58ff',.25],[9,'#b9a8ff',.6],[3.2,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al*a*fade;g.lineWidth=w*u*(b==1?1:.6);strokePath(P)}
    for(let j=3;j<P.length-3;j+=5){if(seeded(j+fl*3+b)<.55)continue;const q=P[j],d=seeded(j+b)<.5?-1:1,br=boltPath(q[0],q[1],q[0]+d*(60+seeded(j)*110)*u,q[1]+(50+seeded(j+1)*90)*u,24*u,j+fl);
-    g.strokeStyle='#d8ccff';g.globalAlpha=.7*fade*a;g.lineWidth=2*u;g.beginPath();br.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke()}}
+    g.strokeStyle='#d8ccff';g.globalAlpha=.7*fade*a;g.lineWidth=2*u;strokePath(br)}}
   g.globalAlpha=1}
- // discharge crawling over the ground
  for(let i=0;i<9;i++){const an=seeded(i+fl)*TAU,len=(90+seeded(i+2)*200)*u*clamp(t*5),P=boltPath(e.x,e.gy-6*u,e.x+Math.cos(an)*len,e.gy-6*u+Math.sin(an)*len*.22,18*u,i*13+fl);
-  g.strokeStyle=i%2?'#b9a8ff':'#ffffff';g.globalAlpha=.8*fade;g.lineWidth=2.2*u;g.beginPath();P.forEach((q,j)=>g[j?'lineTo':'moveTo'](q[0],q[1]));g.stroke()}
+  g.strokeStyle=i%2?'#b9a8ff':'#ffffff';g.globalAlpha=.8*fade;g.lineWidth=2.2*u;strokePath(P)}
  g.globalAlpha=1;glowAt(e.x,e.y,200*u,200*u,'#b9a8ff',fade);glowAt(e.x,e.y,90*u,90*u,'#ffffff',clamp(1-t*2.2));
  sparkSpray(e.x,e.y,u,t,{n:90,v:1300,col:'#b9a8ff',core:'#ffffff',seed:23,floor:e.gy});norm();
- wave(e.x,e.y,t/.5,380*u,u,1,'#d8ccff');wave(e.x,e.gy,t/.7,420*u,u,.26,'#b9a8ff');dustRing(e.x,e.gy,u,t,320,24);
- g.restore()};
-
-// a real fire beam: roaring flames along the whole length, then a fireball with a smoke column
+ wave(e.x,e.y,t/.5,380*u,u,1,'#d8ccff');wave(e.x,e.gy,t/.7,420*u,u,.26,'#b9a8ff');dustRing(e.x,e.gy,u,t,320,24);g.restore()};
+// the fireball detonates: flames, a smoke column, thrown embers and rock
 FINISH.ember=function(k,e,t){const u=e.u;g.save();
- const B0=beamBody(k,e,t,{th:50,c:['#a01a04','#ff7a14','#ffe9a0']});
- if(B0.th>2){add();for(let i=0;i<(HQ?64:38);i++){const s=(seeded(i)+t*(1.8+seeded(i+1)*.8))%1,px=B0.x0+(B0.tipx-B0.x0)*s,py=B0.y+(seeded(i+2)-.5)*B0.th*.9-s*20*u;
-   flame(px,py,(34+seeded(i+3)*26)*u,seeded(i+4)*.6+t*.2,.7*B0.fade,i)}norm()}
- const s=t-.1;if(s>0){smokeColumn(e.x,e.y,u,s,22,'#2a2126',150,220,61);add();glowAt(e.x,e.y,330*u,330*u,'#ff7a14',clamp(1-s*1.7));glowAt(e.x,e.y,150*u,150*u,'#fff0c0',clamp(1-s*5));
-  for(let i=0;i<56;i++){const l=.45+seeded(i)*.4;if(s>=l)continue;const a=seeded(i+1)*TAU,d=(1-Math.exp(-5*s))*(30+seeded(i+2)*170)*u;
-   flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-s*90*u,(38+s*55)*u*(.5+seeded(i+3)*.7),s/l,(1-s/l)*.85,i)}
-  sparkSpray(e.x,e.y,u,s,{n:110,v:1400,grav:1200,life:1.1,col:'#ff8a1e',seed:71,floor:e.gy});norm();
-  debris(e.x,e.y,e.gy,u,s,18,850,23);dustRing(e.x,e.gy,u,s,320,24);wave(e.x,e.y,s/.55,360*u,u);wave(e.x,e.gy,s/.7,420*u,u,.26,'#ffd0a0')}
- g.restore()};
-
-// everything is pulled into a dark core, held for a moment, then released as a violet shockwave
-FINISH.void=function(k,e,t){const u=e.u,fade=fadeOut(k,.7);g.save();
- const p=clamp(t/.55);
- if(t<.7){add();
-  for(let i=0;i<70;i++){const a=seeded(i)*TAU,r0=(420+seeded(i+1)*300)*u,pr=clamp(t*1.6+seeded(i+2)*.2),r=r0*(1-pr*pr)+10,x=e.x+Math.cos(a+pr*3)*r,y=e.y+Math.sin(a+pr*3)*r*.55,sz=(2+seeded(i+3)*4)*u;
-   g.globalAlpha=(1-pr)*.9;g.fillStyle=i%3?'#d9c2ff':'#ffffff';g.beginPath();g.arc(x,y,sz,0,TAU);g.fill()}
-  g.globalAlpha=1;norm();
-  const R=(30+ease(p)*70)*u*(t<.6?1:Math.max(0,1-(t-.6)*8));
-  if(R>2){const gr=g.createRadialGradient(e.x,e.y,0,e.x,e.y,R*1.6);gr.addColorStop(0,'rgba(4,0,10,1)');gr.addColorStop(.62,'rgba(8,0,18,.96)');gr.addColorStop(1,'rgba(90,30,170,0)');g.fillStyle=gr;g.beginPath();g.arc(e.x,e.y,R*1.6,0,TAU);g.fill();
-   add();g.lineWidth=3*u;for(let i=0;i<4;i++){g.strokeStyle=i%2?'#a45cff':'#e8d8ff';g.globalAlpha=.8*(1-i*.15);g.beginPath();g.ellipse(e.x,e.y,R*(1.15+i*.28),R*(.34+i*.08),-.4+t*(i%2?2:-2),0,TAU);g.stroke()}
-   glowAt(e.x,e.y,R*3,R*3,'#7a30ff',.5);g.globalAlpha=1;norm()}}
- const s=t-.55;if(s>0){add();const f=clamp(1-s*1.1);glowAt(e.x,e.y,360*u,360*u,'#a45cff',f);glowAt(e.x,e.y,160*u,160*u,'#ffffff',clamp(1-s*3));
-  sparkSpray(e.x,e.y,u,s,{n:100,v:1300,col:'#c9a0ff',core:'#ffffff',seed:41,floor:e.gy});norm();
-  wave(e.x,e.y,s/.45,420*u,u,1,'#d8b8ff');wave(e.x,e.y,(s-.1)/.5,520*u,u,.7,'#a45cff');wave(e.x,e.gy,s/.7,440*u,u,.26,'#a45cff');dustRing(e.x,e.gy,u,s,340,26);debris(e.x,e.y,e.gy,u,s,16,800,29)}
- g.restore()};
+ smokeColumn(e.x,e.y,u,t,22,'#2a2126',150,220,61);add();glowAt(e.x,e.y,330*u,330*u,'#ff7a14',clamp(1-t*1.7));glowAt(e.x,e.y,150*u,150*u,'#fff0c0',clamp(1-t*5));
+ for(let i=0;i<56;i++){const l=.45+seeded(i)*.4;if(t>=l)continue;const a=seeded(i+1)*TAU,d=(1-Math.exp(-5*t))*(30+seeded(i+2)*170)*u;
+  flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-t*90*u,(38+t*55)*u*(.5+seeded(i+3)*.7),t/l,(1-t/l)*.85,i)}
+ sparkSpray(e.x,e.y,u,t,{n:110,v:1400,grav:1200,life:1.1,col:'#ff8a1e',seed:71,floor:e.gy});norm();
+ debris(e.x,e.y,e.gy,u,t,18,850,23);dustRing(e.x,e.gy,u,t,320,24);wave(e.x,e.y,t/.55,360*u,u);wave(e.x,e.gy,t/.7,420*u,u,.26,'#ffd0a0');g.restore()};
+// the held sphere lets go: a violet shockwave and a burst of light
+FINISH.void=function(k,e,t){g.save();const u=e.u;add();const f=clamp(1-t*1.1);glowAt(e.x,e.y,360*u,360*u,'#a45cff',f);glowAt(e.x,e.y,160*u,160*u,'#ffffff',clamp(1-t*3));
+ sparkSpray(e.x,e.y,u,t,{n:100,v:1300,col:'#c9a0ff',core:'#ffffff',seed:41,floor:e.gy});norm();
+ wave(e.x,e.y,t/.45,420*u,u,1,'#d8b8ff');wave(e.x,e.y,(t-.1)/.5,520*u,u,.7,'#a45cff');wave(e.x,e.gy,t/.7,440*u,u,.26,'#a45cff');dustRing(e.x,e.gy,u,t,340,26);debris(e.x,e.y,e.gy,u,t,16,800,29);g.restore()};
 
 // snapshot of the current frame, used when a finisher moves the picture itself
 const SNAP=cv(1);
