@@ -45,7 +45,7 @@ const SP=k=>k=='rz'?[1700,.9]:k=='ly'?[900,.8]:k=='fl'?[650,.62]:/^h[12]/.test(k
 let X,V;
 function spring(f,T,dt){if(!f.X){f.X={...T};AK.forEach(k=>f.V[k]=0);return}for(let n=0;n<2;n++)for(const k of AK){const[s,z]=SP(k);let d=T[k]-f.X[k];if(k=='rz')d=((d+540)%360+360)%360-180;f.V[k]+=(d*s-2*z*Math.sqrt(s)*f.V[k])*dt/2;f.X[k]+=f.V[k]*dt/2}}
 // ---------- styles ----------
-const base={f1x:-36,f2x:30};
+const base={f1x:-36,f2x:30},STANCE=.6; // lower = feet closer together
 const ST={
  brawler:{n:'Brawler',pow:4,spd:3,sp:'Wrecking Ball',sq:'backfist smash',idle:s=>{const b=Math.sin(s*4);return{...base,by:8+b*3,tr:10,hx:4,h1x:20,h1y:-125+b*2,h2x:48,h2y:-118,h2r:-10}},block:{by:12,tr:-4,hx:-6,h1x:32,h1y:-140,h1r:-80,h2x:38,h2y:-120,h2r:-80,f1x:-40,f2x:30}},
  boxer:{n:'Boxer',pow:3,spd:5,sp:'Dempsey Roll',sq:'jab cross jab cross uppercut',idle:s=>{const b=Math.abs(Math.sin(s*7)),f=Math.sin(s*7);return{bx:Math.sin(s*1.7)*20,by:4-b*14,ts:1+b*.06,tr:12,h1x:18,h1y:-128+b*4,h2x:44,h2y:-122,h2r:-10,f1x:-34,f1y:-Math.max(0,f)*14,f2x:30,f2y:-Math.max(0,-f)*14}},block:{by:18,tr:16,hx:6,h1x:34,h1y:-132,h1r:-90,h2x:42,h2y:-134,h2r:-90,f1x:-30,f2x:28}},
@@ -70,7 +70,8 @@ class Fighter{constructor(dir,bot){Object.assign(this,{bot,style:'brawler',set:o
   if(this.hp<=0&&this.state!='crit'&&this.state!='skid')p=MOVE.ko();else if(this.state)p={tr:flat?0:-20,hr:-25,h1x:-60,h1y:flat?-50:-170,h2x:56,h2y:flat?-60:-160,f1x:-34,f1y:flat?0:-50,f2x:40,f2y:flat?0:-30};
   else if(this.dizzy>0&&this.stun>0){const a=Math.sin(this.c*5),b=Math.cos(this.c*5);p={by:14+b*5,bx:a*16,tr:a*16,hx:a*10,hr:a*30,h1x:-26+a*8,h1y:-62,h2x:30+a*8,h2y:-58,f1x:-34,f2x:34}}else if(this.y>0)p=MOVE.jump(this);else if(this.sq>0)p=MOVE.squat();else if(this.stun>0)p={by:10,tr:-26,hx:-16,hr:-28,bx:-10,h1x:-60,h1y:-130,h2x:10,h2y:-150,...base};
   else if(this.blk)p=this.low?CROUCH:S.block;else if(this.pv)p=MOVE[this.pv](this,1);else if(this.run&&this.mv>0)p=MOVE.run(this);else if(this.mv||this.ss)p=MOVE.walk(this,this.mv||1);else p=S.idle(this.c);
-  p=full(p);return this.atk?atkPose(this,p):p}
+  p=full(p);p={...(this.atk?atkPose(this,p):p)};
+  for(const k of ['f1','f2'])if(this.y<=0&&p[k+'y']>-20&&Math.abs(p[k+'x'])<=70)p[k+'x']*=STANCE;return p}
  step(dt,o){const s=dt/1000,S=ST[this.style];
   this.dizzy=Math.max(0,this.dizzy-dt);this.daze=Math.max(0,this.daze-s*14);
   if(this.state=='crit'||this.state=='skid'){stepCrit(this,dt);return}
