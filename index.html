@@ -8,7 +8,7 @@
 </head><body>
 <div id="boot" role="status" aria-live="polite"><div class="plate"><div><h1>BARANGAY 1V1<br>BAKBAKAN STREET!</h1></div></div><div class="track"><i id="bootbar"></i></div><p id="bootmsg">Loading…</p><p class="tip" id="boottip"></p></div>
 <script>(()=>{const need=['fonts','three','code','stage','heroes'],msg={fonts:'Loading fonts',three:'Loading the 3D engine',code:'Teaching the fighters their moves',stage:'Building the stage',heroes:'Opening your saved fighters'},
-tips=['Throws beat blocking.','Hit an attacking opponent for a COUNTER.','Under 30 health you get RAGE damage.','Launch with ↑, slam with ↓.','Your signature move costs half the power gauge.','Push the stick all the way to run.'],got={},t0=performance.now(),bar=document.getElementById('bootbar'),tx=document.getElementById('bootmsg'),tp=document.getElementById('boottip');
+tips=['Throws beat blocking.','Hit an attacking opponent for a COUNTER.','Under 30 health you get RAGE damage.','Launch with ↑, slam with ↓.','Your signature move uses the whole power gauge.','Push the stick all the way to run.'],got={},t0=performance.now(),bar=document.getElementById('bootbar'),tx=document.getElementById('bootmsg'),tp=document.getElementById('boottip');
 let ti=Math.random()*tips.length|0;tp.textContent='Tip: '+tips[ti];setInterval(()=>{ti=(ti+1)%tips.length;tp.textContent='Tip: '+tips[ti]},2200);
 function paint(){const n=Object.keys(got).length,nx=need.find(k=>!got[k]);bar.style.width=Math.max(6,n/need.length*100)+'%';tx.textContent=nx?msg[nx]+'…':'Ready!'}
 window.__boot=k=>{if(got[k])return;got[k]=1;paint();if(Object.keys(got).length==need.length)setTimeout(()=>{const b=document.getElementById('boot');b.classList.add('out');setTimeout(()=>b.remove(),500)},Math.max(300,1100-(performance.now()-t0)))};
@@ -28,7 +28,7 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <div id="tabStyle" class="tabbody hide"><div id="styles" role="listbox" aria-label="Fighting style"></div><div id="sdet"></div></div>
 <div class="labfoot"><button id="myh">Saves</button><button id="sv">Save</button><button id="svn">Save new</button><button id="go" class="pri">Fight!</button></div></aside></main>
 <div id="title" class="screen"><div id="tmenu"><div class="logo"><div><div><h1>BARANGAY 1V1<br>BAKBAKAN STREET!</h1></div></div></div><div class="ribbon">KALYE FIGHT NIGHT</div>
-<nav class="menu"><button id="goPlay" class="pri">Campaign</button><button id="goMulti">Multiplayer</button><button id="goTrain">Training</button><button id="goCustom">Custom</button></nav>
+<nav class="menu"><button id="goPlay" class="pri">Campaign</button><button id="goMulti">Multiplayer</button><button id="goTrain">Training</button><button id="goWatch">Watch</button><button id="goCustom">Custom</button></nav>
 <div class="opts"><button id="stg"></button><button id="gfx">Graphics: low</button><button id="fs">Full screen</button><button id="inst" class="hide">Install app</button></div></div></div>
 <div id="mp" class="screen hide" role="dialog" aria-label="Multiplayer"><div class="page"><h2 id="mpHead">Multiplayer</h2>
 <div id="mpHome" class="mpv"><button id="mpKb" class="mpc"><b>Keyboard</b><span>Two players on one PC</span><small id="mpKbNote"></small></button><button id="mpP2P" class="mpc"><b>Peer to peer</b><span>Link two devices with a short code</span></button></div>
