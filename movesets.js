@@ -228,7 +228,7 @@ const SIGNATURE={
 // name, theme color, finisher effect
 const SPECIAL={brawler:['Jeepney Crash','#ffcf3a'],boxer:['Dempsey Roll','#ff3b30'],karate:['Great Wave Chop','#39c6ff'],muay:['Burning Elbow','#ff7a18'],capoeira:['Samba Cyclone','#3ddc84'],drunken:['Fireworks Headbutt','#ff5fd2'],cocky:['Final Encore','#d58bff'],taekwondo:['Thunder 540','#7fe3ff'],kungfu:['Golden Dragon Palm','#ffd23f'],arnis:['Sinawali Cross','#ffb347'],wrestler:['Volcano Bomb','#ff4a1c'],sumo:['Heaven Palm','#ffe9b0'],ninja:['Blood Moon Cut','#ff2d55'],kickbox:['Comet Kick','#ffa62b'],wingchun:['Glass Breaker Inch','#bff4ff'],lucha:['Fiesta Plancha','#ffd400']};
 for(const k in SPECIAL)ST[k].sp=SPECIAL[k][0];
-function beginUlt(f){const o=f.opp,beats=SIGNATURE[f.style]();beats.push(B(760,beats[beats.length-1].p,{}));SFX=null;
+function beginUlt(f){const o=f.opp,beats=SIGNATURE[f.style]();beats.push(B(760,beats[beats.length-1].p,{}));SFX=null;PROJ=null;
  let sum=0;for(const b of beats)if(b.h&&b.h<3)sum+=b.h;
  f.y=f.vy=f.sq=f.vx=0;f.state='';f.auto=[];
  ULT={f,t:0,i:0,bt:0,beats,sum,dir:f.scr.dir,hist:[],stance:full(ST[f.style].idle(0)),from:full(ST[f.style].idle(0)),v:{g:200,s:0,y:0,oy:0}};
@@ -239,7 +239,7 @@ function beginUlt(f){const o=f.opp,beats=SIGNATURE[f.style]();beats.push(B(760,b
 function endUlt(){const f=ULT.f;ULT=null;f.atk=null;f.big=null;f.alpha=0;f.state='';f.air=0;if(f.y>0){f.y=Math.max(1,f.y);f.vy=-100}}
 function ultStrike(b){const U=ULT,f=U.f,o=f.opp,fin=b.h==3,S=f.scr,P0=resolve(full(b.p)),jx=P0[b.j+'x'],jy=P0[b.j+'y']-U.v.y;
  let x=S.x+S.dir*jx*S.sc,y=S.gy+jy*S.sc;if(o){x=o.scr.x-S.dir*14*o.scr.sc;y=o.scr.gy-(80+o.y)*o.scr.sc}
- if(o&&o.blk&&!U.landed){burst(x,y,'#5ef2ff',1,'BLOCK',S.dir>0?0:Math.PI,o.scr.gy,o.scr.sc);o.hp=Math.max(1,o.hp-4);o.vx=-320;freeze=120;shake=14;sfx('block')||beep(700,.2);endUlt();return}
+ if(o&&o.blk&&!U.landed){burst(x,y,'#5ef2ff',1,'BLOCK',S.dir>0?0:Math.PI,o.scr.gy,o.scr.sc);o.hp=Math.max(1,o.hp-4);o.vx=-320;freeze=120;shake=14;sfx('block')||beep(700,.2);PROJ=null;endUlt();return}
  U.landed=1;
  if(o){const mult=.85+ST[f.style].pow*.05,d=fin?22*mult:14*mult*b.h/U.sum;f.cn++;f.cdmg=Math.round((U.total=(U.total||0)+d));o.hp=Math.max(fin?0:1,o.hp-d);o.hurt=fin?220:90}
  if(!fin){burst(x,y,'#ffd23f',0,'',(S.dir>0?0:Math.PI)+(Math.random()-.5)*1.4,o?o.scr.gy:S.gy,o?o.scr.sc:S.sc);shake=b.h>1?14:7;freeze=b.h>1?70:22;sfx(b.h>1?'heavyhit':'hit')||beep(b.h>1?150:230+(f.cn%6)*30,.09);return}
@@ -247,11 +247,11 @@ function ultStrike(b){const U=ULT,f=U.f,o=f.opp,fin=b.h==3,S=f.scr,P0=resolve(fu
  if(b.wave)for(let i=1;i<4;i++)fx.push({t:'ring',x:x+S.dir*i*60,y,r:70+i*45,col:'#ffe29a',l:1,life:380+i*90});
  shake=46;freeze=430;flash=1;punch=.22;LINES=520;sfx('crit');sfx('special')||(beep(60,.8,'sawtooth'),setTimeout(()=>beep(110,.4,'square'),90));
  if(o){o.heavy=1;o.stun=700;o.state=b.down?'slam':'air';o.vy=b.down?(o.y>30?-1700:420):(b.vy||680);o.y=Math.max(2,o.y);o.air=0;o.vx=b.down?-120:-720}}
-function ultStep(dt){const U=ULT,f=U.f,o=f.opp,s=dt/1000;U.t+=dt;f.c+=s;
+function ultStep(dt){const U=ULT,f=U.f,o=f.opp,s=dt/1000;U.t+=dt;f.c+=s;if(PROJ&&PROJ.U===U)PROJ.t+=dt;
  aura(f,U.t<STOP?3:Math.random()<.5?1:0);
  if(U.t<STOP){spring(f,resolve(U.stance),s);if(o){if(!U.cpu&&(o==P1||(PVP&&o==BOT))){const held=!!(o==P1?keys.shift:keys.shiftr);if(!held)U.ready=1;else if(U.ready)U.guard=1;o.blk=U.guard?1:0}spring(o,resolve(o.pose()),s)}
   if(o){f.p.x+=(o.p.x-U.dir*U.v.g-f.p.x)*Math.min(1,dt/120);f.p.z+=(o.p.z-f.p.z)*Math.min(1,dt/120);U.v.s=U.v0.s=f.p.z-o.p.z}return}
- const b=U.beats[U.i];U.bt+=dt;const u=Math.min(1,U.bt/b.d),e=ease(u),pose=full(b.p),now={};KEYS.forEach(k=>now[k]=U.from[k]+(pose[k]-U.from[k])*e);
+ const b=U.beats[U.i];U.bt+=dt;const u=Math.min(1,U.bt/b.d),e=ease(u),pose=full(b.p),now={};KEYS.forEach(k=>now[k]=U.from[k]+(pose[k]-U.from[k])*e);if(b.pc)now.by+=Math.sin(U.bt/38)*u*3;if(b.pc||b.proj)projBeat(U,b,u);
  for(const k of ['g','s','y','oy'])U.v[k]=U.v0[k]+((b[k]??U.v0[k])-U.v0[k])*e;
  U.blur=b.blur;f.y=U.v.y;f.alpha=b.hide?.07:0;f.big=b.big?{j:b.j,k:b.big}:null;
  if(b.d>200&&!b.charge&&U.i==U.beats.length-1)f.big=null;
@@ -314,30 +314,36 @@ Object.assign(SIG,{
 // 3. signature choreography (the energy finishers)
 // ============================================================
 const QSTANCE={by:26,tr:-6,h1x:-20,h1y:-96,h2x:40,h2y:-100,f1x:-52,f2x:48},
- QCHARGE={by:34,tr:-18,bx:-22,hx:-8,h1x:-70,h1y:-84,h1r:-60,h2x:-46,h2y:-80,h2r:-60,f1x:-60,f2x:54},
- QPUSH={by:20,bx:46,tr:24,ts:1.1,hx:18,h1x:120,h1y:-92,h1r:-90,h2x:136,h2y:-96,h2r:-90,f1x:-66,f2x:62},
- SUNUP={by:-6,tr:-10,ts:1.08,h1x:-6,h1y:-206,h1r:-90,h2x:34,h2y:-212,h2r:-90,f1x:-44,f2x:40},
- SUNTHRUST={by:22,bx:36,tr:30,ts:.9,hx:18,h1x:104,h1y:-70,h1r:-70,h2x:122,h2y:-84,h2r:-70,f1x:-64,f2x:60},
+ JUMPBACK={by:-14,tr:-24,hx:-8,hr:-12,h1x:-44,h1y:-120,h2x:34,h2y:-126,f1x:-24,f1y:-54,f2x:44,f2y:-42},
+ QCHARGE={by:34,tr:-18,bx:-22,hx:-8,h1x:-66,h1y:-100,h1r:-60,h2x:-44,h2y:-96,h2r:-60,f1x:-60,f2x:54},
+ QPUSH={by:20,bx:46,tr:24,ts:1.1,hx:18,h1x:96,h1y:-128,h1r:-90,h2x:112,h2y:-132,h2r:-90,f1x:-66,f2x:62},
+ SUNUP={by:-6,tr:-10,ts:1.08,h1x:-6,h1y:-200,h1r:-90,h2x:34,h2y:-206,h2r:-90,f1x:-44,f2x:40},
+ SUNTHRUST={by:22,bx:36,tr:30,ts:.9,hx:18,h1x:-60,h1y:-120,h1r:-40,h2x:108,h2y:-140,h2r:-40,f1x:-64,f2x:60},
  SKYCALL={by:4,tr:-14,hx:-6,h1x:26,h1y:-112,h2x:12,h2y:-236,h2r:-90,f1x:-40,f2x:34},
- SKYDROP={by:24,bx:30,tr:36,hx:16,h1x:20,h1y:-110,h2x:104,h2y:-52,h2r:60,f1x:-50,f2x:52},
- VOIDOPEN={by:14,tr:-6,h1x:70,h1y:-134,h1r:-90,h2x:84,h2y:-150,h2r:-90,f1x:-52,f2x:46};
+ SKYDROP={by:24,bx:30,tr:36,hx:16,h1x:20,h1y:-110,h2x:118,h2y:-132,h2r:-70,f1x:-50,f2x:52},
+ VOIDOPEN={by:14,tr:-6,h1x:70,h1y:-134,h1r:-90,h2x:84,h2y:-150,h2r:-90,f1x:-52,f2x:46},
+ VOIDPUSH={by:20,bx:30,tr:22,hx:14,h1x:90,h1y:-128,h1r:-90,h2x:108,h2y:-130,h2r:-90,f1x:-60,f2x:56};
+// every energy finisher follows the same choreography: hit, leap back to range, gather energy in the hands (pc), release it (proj) and it flies across the stage to land (h:3)
 Object.assign(SIGNATURE,{
- // charge both palms at the hip, then throw the whole beam out in one push
- qigong:()=>[B(420,QSTANCE,{g:210}),...HIT('palm',1,{g:90,blur:1},110,50),...HIT('chop',1,{g:88}),...HIT('dpalm',2,{g:84}),
-  B(240,GATHER,{g:150}),B(900,QCHARGE,{g:150,charge:'h2'}),B(70,QPUSH,{g:120,h:3,j:'h2',big:2.9,wave:1,blur:1})],
- // hands raised to gather light, then a thin beam driven straight through
+ // palm strikes, back-flip to range, cup both hands at the hip while a blue sphere grows, then push out a beam
+ qigong:()=>[B(380,QSTANCE,{g:200}),...HIT('palm',1,{g:90,blur:1},110,50),...HIT('chop',1,{g:88}),...HIT('dpalm',2,{g:84}),
+  B(150,JUMPBACK,{y:90,g:150,blur:1}),B(210,JUMPBACK,{y:80,g:300,blur:1}),B(170,QCHARGE,{y:0,g:300}),
+  B(1000,QCHARGE,{g:300,pc:1}),B(340,QPUSH,{g:300,proj:1,h:3,j:'h2'})],
+ // raises a sun overhead and throws it like a spear
  solar:()=>[B(380,SUNUP,{g:200}),...HIT('jab',1,{g:90,blur:1}),...HIT('cross',1),...HIT('roundhouse',2,{g:92}),
-  B(240,{by:8,tr:-6,...base},{g:140}),B(820,SUNUP,{g:140,charge:'h2'}),B(60,SUNTHRUST,{g:110,h:3,j:'h2',big:2.4,wave:1,blur:1})],
- // fast strikes, one hand to the sky, then the bolt comes down
+  B(150,JUMPBACK,{y:90,g:150,blur:1}),B(210,JUMPBACK,{y:80,g:300,blur:1}),B(150,{by:8,tr:-6,...base},{y:0,g:300}),
+  B(900,SUNUP,{g:300,pc:1}),B(240,SUNTHRUST,{g:300,proj:1,h:3,j:'h2'})],
+ // vanishes to long range, calls static into a raised hand, and a bolt crosses the stage
  storm:()=>[B(300,{by:24,tr:-10,h1x:30,h1y:-120,h2x:46,h2y:-120,...base},{g:150}),...HIT('jab',1,{g:80,blur:1}),...HIT('chop',1),...HIT('sidekick',2,{g:94}),...HIT('hurricane',2,{g:90},140,60),
-  B(220,{by:14,tr:-6,...base},{g:130}),B(780,SKYCALL,{g:130,charge:'h2'}),B(70,SKYDROP,{g:100,h:3,j:'h2',big:2.3,down:1,crack:2})],
- // heavy fire combo into a coiled cannon shot
+  B(90,{by:14,tr:-6,...base},{hide:1,g:300}),B(900,SKYCALL,{g:300,pc:1}),B(260,SKYDROP,{g:300,proj:1,h:3,j:'h2',down:1,crack:2})],
+ // gathers fire in the back hand, then throws a flying fireball
  ember:()=>[B(300,COCK,{g:170}),...HIT('cross',1,{g:90,blur:1}),...HIT('axe',2,{g:88},120,60),...HIT('elbow',2,{g:70}),
-  B(240,COCK,{g:130}),B(560,COCK,{g:122,charge:'h2'}),B(60,BLAST,{g:84,h:3,j:'h2',big:2.7,wave:1,blur:1})],
- // blink around the target, then pull everything inward and let go
+  B(150,JUMPBACK,{y:70,g:200,blur:1}),B(200,JUMPBACK,{y:60,g:240,blur:1}),B(160,COCK,{y:0,g:240}),
+  B(700,COCK,{g:240,pc:1}),B(320,BLAST,{g:240,proj:1,h:3,j:'h2'})],
+ // blinks around the target, opens both hands, and throws a dark sphere that collapses on the target
  void:()=>{const L=[B(320,{by:28,tr:10,h1x:-40,h1y:-130,h2x:30,h2y:-70,...base},{g:170}),B(130,Sl[0][1],{hide:1,g:70,s:-60})];
   [[80,-30],[-80,30],[60,50],[-70,-40]].forEach(([g0,s0],i)=>L.push(B(90,Sl[0][1],{g:g0,s:s0,hide:1}),B(60,i%2?Pm[1][1]:Sl[2][1],{h:1,j:'h2',blur:1})));
-  L.push(B(180,Pm[0][1],{g:100,s:0}),B(760,VOIDOPEN,{g:100,charge:'h2'}),B(70,PALMS,{g:76,h:3,j:'h2',big:2.5,down:1,crack:2,blur:1}));return L}});
+  L.push(B(120,Sl[0][1],{hide:1,g:300,s:0}),B(800,VOIDOPEN,{g:300,pc:1}),B(560,VOIDPUSH,{g:300,proj:1,hold:460}),B(460,VOIDPUSH,{g:300,h:3,j:'h2',down:1,crack:2}));return L}});
 
 // theme colour, used for the aura, impact burst and floor light
 Object.assign(SPECIAL,{qigong:['Azure Wave Cannon','#39a8ff'],solar:['Sunspear Beam','#ffd23f'],storm:['Skybreaker Bolt','#b9a8ff'],ember:['Phoenix Cannon','#ff6a1e'],void:['Eclipse Collapse','#a45cff']});
