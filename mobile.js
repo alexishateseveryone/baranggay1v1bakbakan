@@ -21,7 +21,7 @@ function openMp(){$('mp').classList.remove('hide');view=['mpHome'];showView('mpH
 const closeMp=()=>$('mp').classList.add('hide');
 $('goMulti').onclick=openMp;$('mpClose').onclick=closeMp;
 $('mpBack').onclick=()=>{if(view[view.length-1]=='mpHostV'&&ROLE!='host')closeNet();view.pop();showView(view[view.length-1],0)};
-$('mpKb').disabled=TOUCH;$('mpKbNote').textContent=TOUCH?'PC only: needs a physical keyboard':'1P: WASD + F G V R T C E Z.  2P: arrows + , . / ; \' L P [';
+$('mpKb').disabled=TOUCH;$('mpKbNote').textContent=TOUCH?'PC only: needs a physical keyboard':'1P: WASD + J K L U O H I P.  2P: arrows + 1 to 8';
 $('mpKb').onclick=()=>{if(TOUCH)return;closeMp();PVP=1;openSelect(0)};
 $('mpP2P').onclick=()=>showView('mpNet');
 $('mpHost').onclick=hostGame;$('mpJoin').onclick=()=>{showView('mpJoinV');$('mpJStat').textContent='';setTimeout(()=>$('mpIn').focus(),50)};
@@ -53,7 +53,7 @@ async function joinGame(){const c=$('mpIn').value.trim().toUpperCase(),st=$('mpJ
   conn.on('close',()=>lost('Disconnected from the host'));setTimeout(()=>fail('Timed out. Is the host still waiting on that code?'),12000)})}
 $('remLeave').onclick=()=>lost('Left the game');
 // ================= touch controls =================
-const KM={s:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'jkluohip']},p:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'fgvrtcez']},r:{dir:['arrowright','arrowleft','arrowdown','arrowup'],jump:'enter',blk:'shiftr',btn:[',','.','/',';',"'",'l','p','[']}};
+const KM={s:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'jkluohip']},p:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'jkluohip']},r:{dir:['arrowright','arrowleft','arrowdown','arrowup'],jump:'enter',blk:'shiftr',btn:[...'12345678']}};
 const ctx=()=>REMOTE()?KM.r:PVP?KM.p:KM.s;
 // stick: appears wherever the left thumb lands
 const zone=H('div',{className:'stickzone'},B),hint=H('div',{className:'stickhint',innerHTML:'MOVE<br>push far<br>to run'},zone),joy=H('div',{className:'joy'},B),knob=H('div',{className:'knob'},joy);
