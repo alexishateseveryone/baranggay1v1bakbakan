@@ -20,24 +20,51 @@ function match(){BOT.iv=PVP?[0,0]:null;R_={n:1,w:[0,0]};$('end').classList.add('
 function setMode(m){mode=m;if(m=='title')CAMP.on=0;paused=0;if(m!='play')WATCH=0;document.body.classList.toggle('watch',!!WATCH);for(const [id,on] of [['pause',0],['vs',0],['end',0],['title',m=='title'],['sel',m=='select'],['cc',m=='edit'||m=='play'||m=='select'||m=='title']])$(id).classList.toggle('hide',!on);document.body.classList.toggle('play',m=='play');document.body.classList.toggle('demo',m=='title');document.body.classList.toggle('lab',m=='edit');if(window.stopSay)stopSay();if(m=='title')PVP=0;document.body.classList.toggle('pvp',!!PVP);document.body.classList.toggle('picking',m=='select');ULT=null;SFX=null;fit();resetWorld();
  for(const k in keys)keys[k]=0;if(m=='play')match();else{fx=[];clearGround();P1.reset(0,1);P1.style=myStyle;P1.set=out;P1.alt=0;moveList()}if(m=='title')demoStart();if(m=='edit')drawGym();scrollTo(0,0)}
 function pause(v){if(mode!='play')return;paused=v;$('pause').classList.toggle('hide',!v);for(const k in keys)keys[k]=0}
-// Campaign bot. t goes from 0 (first fight) to 1 (boss). It gets better only by deciding better:
-// same health, same damage, same moves as you, and it needs time to react to your attacks.
-function campAi(b,p,dt){const t=CAMP.lvl/(LADDER.length-1),v=(a,z)=>a+(z-a)*t,R=n=>Math.random()*n|0,odds=n=>Math.random()<n,d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),A=p.atk;
- b.t2=(b.t2||0)-dt;if(b.stun>0||b.state||b.auto.length)return;
- if(b.atk){if(b.atk.done&&b.atk.q==null&&!b.atk.fin&&odds(dt/v(900,90)))attack(b,R(6));return}
- // one roll for each of your moves: will it block, pick the right height, and punish
- if(A&&A!==b.seen){b.seen=A;b.guard=odds(v(.04,.68));b.right=odds(v(.4,.92));b.pun=odds(v(0,.75))}
- if(A&&b.guard&&A.n!='throw'&&A.t>=v(320,150)&&d<180&&!b.y){const low=(FLAG[A.n]||'')[0]=='l';b.blk=1;b.low=b.right?low:!low;b.mv=b.ss=0;b.t2=v(420,220);return}
- if(b.pun&&d<125&&((A&&A.done)||p.state=='air')){b.pun=b.blk=b.low=b.mv=0;attack(b,b.meter>=100?6:[0,1,3,5][R(4)]);return}
- if(b.t2>0)return;b.blk=b.low=b.ss=0;b.t2=v(620,110)*(.7+Math.random()*.6);
- if(d>115){b.mv=1;b.run=d>240&&t>.25;if(odds(.08))jump(b);else if(odds(v(.02,.18)))b.ss=odds(.5)?1:-1;return}
- b.mv=0;if(p.state=='down'||p.state=='skid'){b.mv=t>.5?-1:0;return}
- if(!odds(v(.25,.85))){const r=Math.random();if(r<.35)b.mv=-1;else if(r<.35+t*.4){b.blk=1;b.t2=300}return}
- if(p.blk&&odds(v(.1,.75)))attack(b,7);
- else if(b.meter>=100&&odds(v(.15,.7)))attack(b,6);
- else if(odds(v(.03,.35)))playString(b,SIG[b.style][R(3)][1]);
- else if(odds(t*.35))attack(b,R(2),odds(.6)?1:-1);
- else attack(b,[0,0,1,2,3,4,5][R(7)])}
+// Campaign bot. t is its skill: the first fight already starts at .3, the boss is 1.
+// It never gets extra health or damage, it only reads the fight better and wastes less time.
+const skill=()=>.3+.7*CAMP.lvl/(LADDER.length-1),mix=(a,z)=>a+(z-a)*skill();
+function campAi(b,p,dt){const t=skill(),v=mix,R=n=>Math.random()*n|0,odds=n=>Math.random()<n,d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),A=p.atk;
+ b.t2=(b.t2||0)-dt;
+ if(b.state)return;
+ // hit stun: it can hold block to get out of your combo, the same way you can with Shift
+ if(b.stun>0){if(b.hp<b.was)b.escape=odds(v(0,.65));b.was=b.hp;b.blk=b.escape&&b.hurt<v(20,100)?1:0;b.low=0;b.auto=[];return}
+ b.was=b.hp;
+ const flag=A&&FLAG[A.n]||'';
+ // one roll for each of your moves
+ if(A&&A!==b.seen){b.seen=A;b.guard=odds(v(.2,.92));b.right=odds(v(.6,.97));b.pun=odds(v(.3,.98))}
+ const hitting=p.stun>0&&!p.blk,air=p.state=='air'&&p.y<170;
+ // combo sequences: follow a real route while it connects, stop when you block it
+ if(b.atk){if(p.blk&&odds(v(.3,.95))){b.auto=[];return}
+  if(!b.auto.length&&b.atk.done&&b.atk.q==null&&!b.atk.fin&&(hitting||air)){const seq=b.chain.join(''),next=[...SIG[b.style].map(s=>s[1]),...Object.keys(COMBOS)].filter(c=>c.length>seq.length&&c.startsWith(seq)&&(c[seq.length]!='I'||b.meter>=100));
+   if(next.length&&odds(v(.35,1)))attack(b,LET.indexOf(next[R(next.length)][seq.length]))}
+  return}
+ if(b.auto.length){if(p.blk&&odds(dt/v(300,60)))b.auto=[];return}
+ // defence
+ if(A&&A.n=='throw'){if(b.guard&&d<140){jump(b);return}}
+ else if(A&&b.guard&&A.t>=v(220,70)&&d<195&&!b.y){const low=flag[0]=='l';b.blk=1;b.low=b.right?low:!low;b.mv=b.ss=0;b.t2=v(260,90);
+  if(!(A.done&&!A.more&&b.pun))return}
+ // punish: the moment your move is over, or whiffs
+ if(b.pun&&A&&A.done&&!A.more&&d<165){b.pun=0;b.blk=b.low=0;if(d<135){rush();return}b.mv=b.run=1;b.t2=120;return}
+ // stun lock: keep the pressure on while you are stunned or in the air
+ if((hitting||air)&&p.safe<=0){b.blk=b.low=0;if(d>130){b.mv=1;b.run=d>200;return}
+  if(odds(dt/v(160,12))){b.mv=0;if(air)attack(b,[0,1,3,4][R(4)]);else rush()}return}
+ // anti-air
+ if(p.y>30&&!p.state&&d<150&&!b.y){b.blk=0;if(odds(dt/v(400,40)))attack(b,3);return}
+ // wake-up: get into range and strike as your recovery protection ends
+ if(p.state=='down'||p.safe>90){b.blk=0;b.mv=d>105?1:d<75?-1:0;b.run=d>220;return}
+ if(b.t2>0)return;b.blk=b.low=b.ss=0;b.t2=v(330,45)*(.7+Math.random()*.6);
+ if(d>135){b.mv=1;b.run=d>210;
+  // spacing: hang back just outside your reach while you swing, then run in
+  if(A&&!A.done&&d<230){b.mv=-1;b.run=0}else if(d<230&&odds(v(.05,.2)))b.ss=odds(.5)?1:-1;else if(d>230&&odds(.06))jump(b);return}
+ b.mv=0;
+ // your block: throw it, or go low or overhead against it
+ if(p.blk&&d<115&&odds(v(.45,.85))){attack(b,7);return}
+ if(p.blk){const i=[0,1,2,3,4,5].find(i=>(FLAG[mv(b,i)]||'')[0]==(p.low?'o':'l'));if(i!=null&&odds(v(.2,.8))){attack(b,i);return}}
+ if(odds(v(.5,.95)))rush();else{b.blk=1;b.low=odds(.25);b.t2=v(260,140)}
+ function rush(){b.blk=b.low=b.mv=0;
+  if(b.meter>=100&&(p.stun>0||odds(v(.1,.4))))attack(b,6);
+  else if(odds(v(.35,.85)))playString(b,SIG[b.style][R(3)][1]);
+  else attack(b,[0,0,1,2,5][R(5)],odds(.25)?1:0)}}
 // the big button on the end screen: next opponent after a win, same one after a loss
 function campAgain(){if(!CAMP.on){match();return}if(!R_.win){CAMP.lvl=(CAMP.lvl+1)%LADDER.length;$('end').classList.add('hide');document.body.classList.remove('play');versus()}else match()}
 function ai(b,p,dt){if(PVP)return;if(CAMP.on&&b==BOT){campAi(b,p,dt);return}b.t2=(b.t2||0)-dt;if(train){b.mv=b.ss=b.blk=0;return}if(b.stun>0||b.auto.length)return;const d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),R=n=>Math.random()*n|0;
@@ -150,6 +177,7 @@ let prev=performance.now();
 function loop(now){if(now-prev<13){requestAnimationFrame(loop);return}const real=Math.min(33,now-prev);prev=now;if(!paused&&freeze<=0)FXT+=real;const dt=paused?0:real*(R_.ph=='ko'?.4:1);
  if(mode=='select')drawSelect(now,real);
  if((mode=='edit'||mode=='play'||mode=='title')&&!(mode=='title'&&document.body.classList.contains('remote'))){const demo=mode=='title',play=mode=='play'||demo;if(mode=='edit')labTick(now);
+  if(CAMP.on&&ULT&&ULT.f==P1&&!ULT.read){ULT.read=1;BOT.blk=Math.random()<mix(.2,.65)?1:0}
   if(freeze>0)freeze-=real;else if(dt){if(ULT){if(play)centred(ULT.f,()=>ultStep(dt));else ultStep(dt);if(demo&&ULT){ULT.f.meter=0;demoCd=16000}if(!play&&ULT)ULT.f.p={x:0,z:0}}else if(demo)demoLogic(dt);else if(play)logic(dt);else{P1.step(dt,null);P1.p={x:0,z:0};P1.fv={x:1,z:0};if(P1.pv=='jump'&&!P1.y)jump(P1)}if(play){stepWorld(dt);camUpdate(dt)}if(demo)demoCam(now)}
   g.setTransform(st.width/W,0,0,st.height/H,0,0);g.filter='none';const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0a0a1e');gr.addColorStop(1,'#4a1440');if(mode=='edit')g.clearRect(0,0,W,H);else{g.fillStyle=gr;g.fillRect(0,0,W,H)}
   g.save();const sk=shake>0?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-real*.08);punch*=Math.pow(.99,real);g.translate(W/2+sk,H/2+sk*.6);g.scale(1+punch,1+punch);g.translate(-W/2,-H/2);
