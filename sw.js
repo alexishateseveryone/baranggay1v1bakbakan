@@ -1,5 +1,9 @@
-const C='bakbakan-v1',CORE=['./','index.html','mobile.js','manifest.webmanifest','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://fonts.googleapis.com/css2?family=Anton&family=VT323&display=swap'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});
+const C='bakbakan-v6',CORE=['./','index.html','style.css','characters.js','movesets.js','crowdcontrol.js','effects.js','stages.js','ui.js','lab.js','sfx.js','maingame.js','mobile.js','feel.js','manifest.webmanifest','icon-192.png','icon-512.png',...['swing','swing2','swing3','hit','heavyhit','crit','groundbreak','special','startmatch','criticalcomment','criticalcomment1','downcomment','downcomment1','specialcomment','specialcomment1','specialcomment2','combocomment','combocomment1','combocomment2','round2','round3'].map(n=>'assets/sfx/'+n+'.wav'),'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://fonts.googleapis.com/css2?family=Anton&family=VT323&display=swap'];
+// one missing file must not break the install, so each is added on its own
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=C).map(n=>caches.delete(n)))));self.clients.claim()});
-// cache first, then network; anything fetched online (font files etc.) is kept for offline play
-self.addEventListener('fetch',e=>{if(e.request.method!='GET')return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{if(res.ok||res.type=='opaque'){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match('index.html'))))});
+const HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
+// show the cached copy at once and refresh it in the background, so updates arrive on the next launch.
+// Only our own files and the known CDNs are handled; the peer-to-peer broker is never touched.
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||!(u.origin==location.origin||HOSTS.includes(u.hostname)))return;
+ e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request).then(res=>{if(res.ok||res.type=='opaque'){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>hit||caches.match('index.html'));return hit||net}))});
