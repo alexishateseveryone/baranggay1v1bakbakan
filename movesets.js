@@ -268,3 +268,89 @@ function ultStep(dt){const U=ULT,f=U.f,o=f.opp,s=dt/1000;U.t+=dt;f.c+=s;
 // short afterimages on the fast beats only
 function clones(){const U=ULT;if(!U||!U.blur)return[];const f=U.f,o=f.opp;
  return[3,2,1].map(i=>{const h=U.hist[Math.max(0,U.hist.length-1-i*3)];if(!h)return null;const q=Object.create(f);Object.assign(q,{p:h.p,X:h.X,y:h.y,state:'',big:null,ghost:.5-i*.12,trail:{h1:[],h2:[],f1:[],f2:[]},scr:o?{...proj(h.p.x,h.p.z),dir:f.scr.dir}:{x:W/2-i*30,gy:GY,sc:1.9,dir:1,d:0}});return q}).filter(Boolean)}
+// ---------- energy styles: Qigong, Solar Fist, Storm Fist, Ember Kenpo, Void Step ----------
+(function(){
+// ============================================================
+// 1. new close-range move: a palm thrust that releases energy
+// ============================================================
+const QI=[[120,{by:30,bx:-20,tr:-16,hx:-8,h1x:-60,h1y:-86,h1r:-60,h2x:-40,h2y:-80,h2r:-60,f1x:-56,f2x:48},0,'io'],
+ [50,{by:20,bx:42,tr:22,ts:1.06,hx:16,h1x:112,h1y:-90,h1r:-90,h2x:128,h2y:-94,h2r:-90,f1x:-64,f2x:60},'h2'],
+ [110,{by:20,bx:40,tr:22,h1x:110,h1y:-90,h1r:-90,h2x:126,h2y:-94,h2r:-90,f1x:-64,f2x:60}]];
+ANIM.qiwave=QI;SEQ.qiwave=QI;NAME.qiwave='Energy palm';FLAG.qiwave='!';
+
+// ============================================================
+// 2. style definitions (stats, stances, blocks)
+// ============================================================
+Object.assign(ST,{
+ qigong:{n:'Qigong',pow:4,spd:3,sp:'Azure Wave Cannon',sq:'palm chop qiwave',
+  idle:s=>{const b=Math.sin(s*2.2);return{by:18+b*2,tr:-3,hx:2,h1x:26,h1y:-100+b*5,h1r:-40,h2x:54,h2y:-104-b*5,h2r:-70,f1x:-52,f2x:48}},
+  block:{by:22,tr:-6,h1x:38,h1y:-128,h1r:-80,h2x:46,h2y:-120,h2r:-80,f1x:-50,f2x:44}},
+ solar:{n:'Solar Fist',pow:4,spd:4,sp:'Sunspear Beam',sq:'jab cross roundhouse qiwave',
+  idle:s=>{const b=Math.sin(s*3.2);return{by:10+b*3,tr:4,h1x:34,h1y:-134+b*4,h1r:-80,h2x:60,h2y:-142-b*4,h2r:-90,f1x:-40,f2x:36+b*4}},
+  block:{by:14,tr:2,h1x:36,h1y:-146,h1r:-90,h2x:52,h2y:-140,h2r:-90,f1x:-40,f2x:34}},
+ storm:{n:'Storm Fist',pow:3,spd:5,sp:'Skybreaker Bolt',sq:'jab chop sidekick hurricane',
+  idle:s=>{const j=Math.sin(s*31)*2,b=Math.abs(Math.sin(s*5));return{by:8-b*5,tr:8,h1x:24+j,h1y:-130,h2x:50-j,h2y:-126,h2r:-30,f1x:-36,f1y:-b*8,f2x:34}},
+  block:{by:14,tr:10,h1x:30,h1y:-140,h1r:-70,h2x:44,h2y:-130,h2r:-90,f1x:-36,f2x:32}},
+ ember:{n:'Ember Kenpo',pow:5,spd:3,sp:'Phoenix Cannon',sq:'cross axe uppercut qiwave',
+  idle:s=>{const b=Math.abs(Math.sin(s*4.5));return{by:12-b*8,tr:12,hx:4,h1x:16,h1y:-120+b*3,h2x:58,h2y:-124,h2r:-40,f1x:-42,f2x:40,f2y:-b*6}},
+  block:{by:18,tr:14,h1x:34,h1y:-130,h1r:-90,h2x:44,h2y:-128,h2r:-90,f1x:-42,f2x:38}},
+ void:{n:'Void Step',pow:4,spd:4,sp:'Eclipse Collapse',sq:'slash palm sweep qiwave',
+  idle:s=>{const a=Math.sin(s*1.8),c=Math.cos(s*1.8);return{bx:a*10,by:24+c*2,tr:a*8,hx:a*4,h1x:-40+a*10,h1y:-84,h1r:50,h2x:64,h2y:-140+c*6,h2r:-80,f1x:-50,f2x:44}},
+  block:{by:26,tr:-10,h1x:30,h1y:-120,h1r:-60,h2x:50,h2y:-132,h2r:-90,f1x:-50,f2x:44}}
+});
+// six normal buttons: J K L U O H
+const NEWMS={qigong:'palm chop sidekick uppercut qiwave dpalm',solar:'jab cross kick uppercut qiwave roundhouse',storm:'jab chop sidekick uppercut qiwave hurricane',ember:'jab cross kick uppercut qiwave axe',void:'slash palm sweep flip qiwave dpalm'};
+// toward+J, toward+K, away+J, away+K
+const NEWCMD={qigong:'dpalm sidekick chop flip',solar:'elbow risingk uppercut roundhouse',storm:'elbow hurricane chop flip',ember:'elbow tackle hammer risingk',void:'dpalm dropkick slash flip'};
+for(const k in NEWMS){ST[k].m=NEWMS[k].split(' ');CMD[k]=NEWCMD[k].split(' ')}
+Object.assign(SIG,{
+ qigong:[['Flowing Palm','JJJ','palm chop dpalm'],['River Kick','LLL','sidekick sweep qiwave'],['Heaven Gate','KKU','chop palm uppercut']],
+ solar:[['Dawn Strike','JJJ','jab cross roundhouse'],['Noon Blaze','KKK','kick risingk qiwave'],['Eclipse Edge','JKU','cross uppercut qiwave']],
+ storm:[['Static Chain','JJJ','jab chop jab chop'],['Thunder Step','LLL','sidekick hurricane'],['Rolling Bolt','KKU','chop elbow qiwave']],
+ ember:[['Cinder Rush','JJJ','jab cross axe'],['Furnace','KKK','cross elbow qiwave'],['Flare Up','JKU','jab kick uppercut']],
+ void:[['Phase Cut','JJJ','slash palm slash'],['Null Sweep','LLL','sweep flip dpalm'],['Collapse','KKU','palm dropkick qiwave']]});
+
+// ============================================================
+// 3. signature choreography (the energy finishers)
+// ============================================================
+const QSTANCE={by:26,tr:-6,h1x:-20,h1y:-96,h2x:40,h2y:-100,f1x:-52,f2x:48},
+ QCHARGE={by:34,tr:-18,bx:-22,hx:-8,h1x:-70,h1y:-84,h1r:-60,h2x:-46,h2y:-80,h2r:-60,f1x:-60,f2x:54},
+ QPUSH={by:20,bx:46,tr:24,ts:1.1,hx:18,h1x:120,h1y:-92,h1r:-90,h2x:136,h2y:-96,h2r:-90,f1x:-66,f2x:62},
+ SUNUP={by:-6,tr:-10,ts:1.08,h1x:-6,h1y:-206,h1r:-90,h2x:34,h2y:-212,h2r:-90,f1x:-44,f2x:40},
+ SUNTHRUST={by:22,bx:36,tr:30,ts:.9,hx:18,h1x:104,h1y:-70,h1r:-70,h2x:122,h2y:-84,h2r:-70,f1x:-64,f2x:60},
+ SKYCALL={by:4,tr:-14,hx:-6,h1x:26,h1y:-112,h2x:12,h2y:-236,h2r:-90,f1x:-40,f2x:34},
+ SKYDROP={by:24,bx:30,tr:36,hx:16,h1x:20,h1y:-110,h2x:104,h2y:-52,h2r:60,f1x:-50,f2x:52},
+ VOIDOPEN={by:14,tr:-6,h1x:70,h1y:-134,h1r:-90,h2x:84,h2y:-150,h2r:-90,f1x:-52,f2x:46};
+Object.assign(SIGNATURE,{
+ // charge both palms at the hip, then throw the whole beam out in one push
+ qigong:()=>[B(420,QSTANCE,{g:210}),...HIT('palm',1,{g:90,blur:1},110,50),...HIT('chop',1,{g:88}),...HIT('dpalm',2,{g:84}),
+  B(240,GATHER,{g:150}),B(900,QCHARGE,{g:150,charge:'h2'}),B(70,QPUSH,{g:120,h:3,j:'h2',big:2.9,wave:1,blur:1})],
+ // hands raised to gather light, then a thin beam driven straight through
+ solar:()=>[B(380,SUNUP,{g:200}),...HIT('jab',1,{g:90,blur:1}),...HIT('cross',1),...HIT('roundhouse',2,{g:92}),
+  B(240,{by:8,tr:-6,...base},{g:140}),B(820,SUNUP,{g:140,charge:'h2'}),B(60,SUNTHRUST,{g:110,h:3,j:'h2',big:2.4,wave:1,blur:1})],
+ // fast strikes, one hand to the sky, then the bolt comes down
+ storm:()=>[B(300,{by:24,tr:-10,h1x:30,h1y:-120,h2x:46,h2y:-120,...base},{g:150}),...HIT('jab',1,{g:80,blur:1}),...HIT('chop',1),...HIT('sidekick',2,{g:94}),...HIT('hurricane',2,{g:90},140,60),
+  B(220,{by:14,tr:-6,...base},{g:130}),B(780,SKYCALL,{g:130,charge:'h2'}),B(70,SKYDROP,{g:100,h:3,j:'h2',big:2.3,down:1,crack:2})],
+ // heavy fire combo into a coiled cannon shot
+ ember:()=>[B(300,COCK,{g:170}),...HIT('cross',1,{g:90,blur:1}),...HIT('axe',2,{g:88},120,60),...HIT('elbow',2,{g:70}),
+  B(240,COCK,{g:130}),B(560,COCK,{g:122,charge:'h2'}),B(60,BLAST,{g:84,h:3,j:'h2',big:2.7,wave:1,blur:1})],
+ // blink around the target, then pull everything inward and let go
+ void:()=>{const L=[B(320,{by:28,tr:10,h1x:-40,h1y:-130,h2x:30,h2y:-70,...base},{g:170}),B(130,Sl[0][1],{hide:1,g:70,s:-60})];
+  [[80,-30],[-80,30],[60,50],[-70,-40]].forEach(([g0,s0],i)=>L.push(B(90,Sl[0][1],{g:g0,s:s0,hide:1}),B(60,i%2?Pm[1][1]:Sl[2][1],{h:1,j:'h2',blur:1})));
+  L.push(B(180,Pm[0][1],{g:100,s:0}),B(760,VOIDOPEN,{g:100,charge:'h2'}),B(70,PALMS,{g:76,h:3,j:'h2',big:2.5,down:1,crack:2,blur:1}));return L}});
+
+// theme colour, used for the aura, impact burst and floor light
+Object.assign(SPECIAL,{qigong:['Azure Wave Cannon','#39a8ff'],solar:['Sunspear Beam','#ffd23f'],storm:['Skybreaker Bolt','#b9a8ff'],ember:['Phoenix Cannon','#ff6a1e'],void:['Eclipse Collapse','#a45cff']});
+for(const k in NEWMS)ST[k].sp=SPECIAL[k][0];
+
+// ============================================================
+// 5. roster: name, style, skin, shirt, trim, gloves, shoes, hair, hair style
+// ============================================================
+CAST.push(
+ ['Mang Dagat','qigong','#c98a5c','#1f5fd0','#eaffff','#c98a5c','#222','#e8e8e8','beard'],
+ ['Araw','solar','#e8a878','#f2b01e','#fff4c0','#e8a878','#8f2a1f','#3a1f12','spiky'],
+ ['Bagyo','storm','#b9784a','#3a2f8f','#b9a8ff','#3a2f8f','#111','#1b1035','band'],
+ ['Apoy','ember','#d99a6c','#c02a10','#ffcf3a','#ffcf3a','#3a1208','#1b1035','pony'],
+ ['Hungkag','void','#c9a58a','#1b1230','#a45cff','#1b1230','#111','#a45cff','ninja']);
+try{castCache=null}catch(e){}
+})();
