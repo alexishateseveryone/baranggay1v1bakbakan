@@ -3,7 +3,7 @@
 const CRIT={chance:.14,      // chance on a clean hit
  counter:.4,                 // chance when you hit someone who is attacking
  damage:1.5,                 // damage multiplier
- slide:820};                 // how hard the body is thrown along the floor
+ slide:1050};                 // how hard the body is thrown along the floor
 // the last hit of a signature combo is always critical
 
 function startCrit(f,o,x,y,ang){const dx=o.p.x-f.p.x,dz=o.p.z-f.p.z,l=Math.hypot(dx,dz)||1,ux=l>1?dx/l:f.fv.x,uz=l>1?dz/l:f.fv.z;
@@ -14,10 +14,12 @@ function startCrit(f,o,x,y,ang){const dx=o.p.x-f.p.x,dz=o.p.z-f.p.z,l=Math.hypot
  if(o.hp<=0){freeze=420;flash=1;punch=.18}}
 
 function stepCrit(o,dt){const s=dt/1000,c=o.cc;if(!c){o.state='';return}
+ const px=o.p.x,pz=o.p.z;
  c.t+=dt;o.c+=s;o.hurt-=dt;o.stun=Math.max(o.stun,300);o.lag+=(o.hp-o.lag)*Math.min(1,s*3);
  if(o.state=='crit'){ // thrown up a little, then driven into the floor
   const u=Math.min(1,c.t/150);o.y=Math.max(0,c.y0*(1-u*u*u)+Math.sin(u*Math.PI*.8)*46*(1-u*.4));
   o.p.x+=c.ux*c.v*.3*s;o.p.z+=c.uz*c.v*.3*s;
+  critWall(o,c,px,pz);
   if(u>=1){o.y=0;o.state='skid';c.t=0;slamInto(o,1);c.skid=skidStart(o.p.x,o.p.z)}}
  else{ // sliding on the back
   const sp=Math.min(1,c.v/CRIT.slide);
@@ -25,20 +27,19 @@ function stepCrit(o,dt){const s=dt/1000,c=o.cc;if(!c){o.state='';return}
   if(c.hop>0){c.hop-=dt;o.y=Math.sin(Math.max(0,c.hop)/300*Math.PI)*80;if(c.hop<=0){o.y=0;puff(o,6);c.skid=skidStart(o.p.x,o.p.z)}}
   else{skidAdd(c.skid,o.p.x,o.p.z,sp);
    if((c.dust-=dt)<=0&&c.v>120){c.dust=38;skidDebris(o,c,sp)}}}
- // ring edge: bounce off it
- const r=Math.hypot(o.p.x,o.p.z);
- if(r>330){const nx=o.p.x/r,nz=o.p.z/r,out=c.ux*nx+c.uz*nz;o.p.x=nx*330;o.p.z=nz*330;
-  if(out>0){c.ux-=2*out*nx;c.uz-=2*out*nz;
-   if(!c.splat&&c.v>170&&o.state=='skid'){c.splat=1;c.hop=300;c.v*=.55;o.hp=Math.max(0,o.hp-4);o.hurt=200;
-    const q=view(o.p.x,o.p.z);burst(q.x,q.gy-40*q.sc,'#ffa63a',1,'WALL BOUNCE!',Math.atan2(-.5,-c.ux),q.gy,q.sc,'heavy');smashGround(o.p.x,o.p.z,.55);shake=24;freeze=100;sfx('groundbreak')||beep(75,.3,'sawtooth')}
-   else c.v*=.5}}
+ if(o.state=='skid')critWall(o,c,px,pz);
  if(o.state=='skid'&&!(c.hop>0)&&c.v<60){o.state='down';o.down=850;o.cc=null}
  spring(o,resolve(o.pose()),s)}
+
+// a thrown body goes through a wall at speed and only bounces off it when nearly spent
+function critWall(o,c,px,pz){const h=wallHit(o.p,px,pz);if(!h)return;
+ if(c.v>200){breakWall(h.w,h.x,h.z,h.nx,h.nz,1.25);o.p.x=h.x;o.p.z=h.z;c.v*=.6;wallSlam(o,h,c.splat?0:5);c.splat=1;say('criticalcomment')}
+ else{if(h.nx)c.ux*=-1;else c.uz*=-1;c.v*=.5}}
 
 // the moment the body hits the floor
 function slamInto(o,k){const q=view(o.p.x,o.p.z);smashGround(o.p.x,o.p.z,.8*k);
  fx.push({t:'ring',x:q.x,y:q.gy,r:170*k,col:'#fff3d6',flat:.4,l:1,life:420});
- impact(q.x,q.gy-12,-Math.PI/2,'heavy',q.gy+6,q.sc);
+ impact(q.x,q.gy-12,-Math.PI/2,'heavy',q.gy+6,q.sc);impactHit('down',q.x,q.gy-20*q.sc);
  shake=34;freeze=110;flash=.5;punch=.1;sfx('groundbreak')||beep(60,.45,'sawtooth')}
 
 // dust, chips and sparks kicked up behind a sliding body
