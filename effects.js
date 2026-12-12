@@ -386,6 +386,102 @@ const FINISH={
   for(let i=0;i<120;i++){const a=seeded(i)*TAU,[P]=fly(e.x,e.y-20*u,a,(150+seeded(i+1)*1000)*u,0,t,0,3.2),x=P[0]+Math.sin(t*5+i)*16*u*clamp(t),y=P[1]+t*t*(90+seeded(i+2)*90)*u,flip=Math.sin(t*(9+seeded(i+3)*9)+i),w=(8+seeded(i+4)*7)*u;if(y>e.gy+14)continue;
    g.save();g.translate(x,y);g.rotate(i+t*(seeded(i+5)-.5)*8);g.globalAlpha=fade;g.fillStyle=C[i%6];g.fillRect(-w/2,-w*.3*flip,w,w*.6*flip);if(Math.abs(flip)>.9){g.fillStyle='#fff';g.fillRect(-w/2,-w*.15,w,w*.3)}g.restore()}
   g.restore();dustRing(e.x,e.gy,u,t,330,26);for(let i=0;i<2;i++)wave(e.x,e.gy,(t-i*.12)/.7,380*u,u,.26,'#fff0b0')}};
+// ---------- energy finishers: beam, sun rays, lightning, fire beam, void collapse ----------
+// ============================================================
+// shared beam: layered plasma core, turbulence, pressure rings, flare at the hands and a bright head.
+// The beam starts at the attacker's hands and reaches the point of impact.
+function beamBody(k,e,t,o){
+ const u=e.u,d=e.d,F=ULT&&ULT.f&&ULT.f.scr,x1=e.x,y=e.y,x0=F?F.x+d*(o.off||40)*F.sc:x1-d*380*u,
+  grow=ease(clamp(t/(o.grow||.14))),fade=fadeOut(k,o.hold||.5),th=o.th*u*grow;
+ if(th<2)return{x0,tipx:x0,th:0,fade,y};
+ const tipx=x0+(x1-x0)*grow;
+ g.save();add();
+ glowAt((x0+tipx)/2,y,Math.abs(tipx-x0)/2+80*u,th*1.8,o.c[0],.6*fade);
+ g.lineCap='round';
+ for(const [w,col,al] of [[2.2,o.c[0],.18],[1.5,o.c[0],.34],[1,o.c[1],.6],[.6,o.c[2],.9],[.3,'#ffffff',1]]){
+  g.strokeStyle=col;g.globalAlpha=al*fade;g.lineWidth=th*w*(.93+.07*Math.sin(t*90+w*7));
+  g.beginPath();g.moveTo(x0,y);g.lineTo(tipx,y);g.stroke()}
+ g.globalAlpha=1;
+ // plasma streaming along the beam
+ for(let i=0;i<(HQ?44:26);i++){const s=(seeded(i)+t*(1.6+seeded(i+1)))%1,px=x0+(tipx-x0)*s,py=y+(seeded(i+2)-.5)*th*1.5,r=(10+seeded(i+3)*22)*u;
+  puffAt(px,py,r,o.c[1],.38*fade*(1-Math.abs(py-y)/(th*.9)),i+t*4,i)}
+ // pressure rings sliding down the beam
+ g.strokeStyle=o.c[2];g.lineWidth=2*u;
+ for(let i=0;i<7;i++){const s=(t*2.4+i/7)%1,px=x0+(tipx-x0)*s;g.globalAlpha=.5*fade*Math.sin(s*Math.PI);g.beginPath();g.ellipse(px,y,th*.1,th*.7,0,0,TAU);g.stroke()}
+ g.globalAlpha=1;
+ glowAt(x0,y,th*1.9,th*1.9,o.c[1],fade);glowAt(x0,y,th*.9,th*.9,'#ffffff',fade);glowAt(tipx,y,th*1.5,th*1.5,o.c[2],fade);
+ g.restore();return{x0,tipx,th,fade,y}}
+
+// blue plasma beam, then a shockwave of compressed air
+FINISH.qigong=function(k,e,t){const u=e.u;g.save();
+ beamBody(k,e,t,{th:74,c:['#1f6bff','#6fc8ff','#eaffff']});
+ const s=t-.1;if(s>0){add();const R=260*u*(1+s);glowAt(e.x,e.y,R,R,'#2f7bff',clamp(1-s*1.2));glowAt(e.x,e.y,120*u,120*u,'#eaffff',clamp(1-s*3));
+  sparkSpray(e.x,e.y,u,s,{n:80,v:1300,col:'#6fc8ff',core:'#ffffff',seed:5,floor:e.gy});norm();
+  smokeColumn(e.x,e.y,u,s,14,'#34405a',120,160,9);
+  wave(e.x,e.y,s/.5,380*u,u,1,'#aee0ff');wave(e.x,e.y,(s-.1)/.6,460*u,u,.3,'#6fc8ff');dustRing(e.x,e.gy,u,s,340,26);debris(e.x,e.y,e.gy,u,s,14,800,11)}
+ g.restore()};
+
+// slim white-gold beam with a rotating burst of light rays at the point of impact
+FINISH.solar=function(k,e,t){const u=e.u;g.save();
+ beamBody(k,e,t,{th:44,grow:.1,c:['#ff9a14','#ffd870','#fffbe8']});
+ const s=t-.08;if(s>0){const f=clamp(1-s*.9);add();
+  g.save();g.translate(e.x,e.y);g.rotate(s*.6);
+  for(let i=0;i<14;i++){const a=i/14*TAU,l=(220+seeded(i)*260)*u*(.4+ease(clamp(s*4))*.6),w=.05;g.globalAlpha=.55*f*(i%2?.6:1);g.fillStyle=i%2?'#ffd870':'#fffbe8';
+   g.beginPath();g.moveTo(Math.cos(a-w)*30*u,Math.sin(a-w)*30*u);g.lineTo(Math.cos(a)*l,Math.sin(a)*l);g.lineTo(Math.cos(a+w)*30*u,Math.sin(a+w)*30*u);g.fill()}
+  g.restore();g.globalAlpha=1;
+  glowAt(e.x,e.y,300*u,300*u,'#ff9a14',f);glowAt(e.x,e.y,150*u,150*u,'#fffbe8',clamp(1-s*2.4));
+  glowAt(e.x,e.y,700*u*(.6+s),20*u,'#fff4c0',clamp(1-s*1.6));
+  for(let i=0;i<14;i++){const a=i/14*TAU+seeded(i),d=(1-Math.exp(-4*s))*(60+seeded(i+3)*140)*u;flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-s*40*u,(30+s*30)*u,clamp(s/.9),(1-clamp(s/.9))*.7,i)}
+  sparkSpray(e.x,e.y,u,s,{n:70,v:1300,col:'#ffd870',core:'#ffffff',seed:17,floor:e.gy});norm();
+  wave(e.x,e.y,s/.5,360*u,u,1,'#ffe9a0');wave(e.x,e.gy,s/.7,420*u,u,.26,'#ffd0a0');dustRing(e.x,e.gy,u,s,320,24)}
+ g.restore()};
+
+// lightning calls down from above: forked bolts, a flickering strike and arcing ground discharge
+FINISH.storm=function(k,e,t){const u=e.u,fade=fadeOut(k,.6),fl=(t*34)|0;g.save();
+ add();glowAt(e.x,e.y-260*u,260*u,520*u,'#5a48ff',.3*fade);
+ if(t<1){g.lineJoin='round';g.lineCap='round';
+  for(let b=0;b<3;b++){const on=b==1||seeded(fl+b*5)>.35;if(!on)continue;
+   const sx=e.x+(b-1)*(60+seeded(fl)*40)*u,P=boltPath(sx,e.y-720*u,e.x+(seeded(b+fl)-.5)*16*u,e.y,70*u,fl*7+b*31),a=b==1?1:.6;
+   for(const [w,col,al] of [[22,'#6a58ff',.25],[9,'#b9a8ff',.6],[3.2,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al*a*fade;g.lineWidth=w*u*(b==1?1:.6);g.beginPath();P.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.stroke()}
+   for(let j=3;j<P.length-3;j+=5){if(seeded(j+fl*3+b)<.55)continue;const q=P[j],d=seeded(j+b)<.5?-1:1,br=boltPath(q[0],q[1],q[0]+d*(60+seeded(j)*110)*u,q[1]+(50+seeded(j+1)*90)*u,24*u,j+fl);
+    g.strokeStyle='#d8ccff';g.globalAlpha=.7*fade*a;g.lineWidth=2*u;g.beginPath();br.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke()}}
+  g.globalAlpha=1}
+ // discharge crawling over the ground
+ for(let i=0;i<9;i++){const an=seeded(i+fl)*TAU,len=(90+seeded(i+2)*200)*u*clamp(t*5),P=boltPath(e.x,e.gy-6*u,e.x+Math.cos(an)*len,e.gy-6*u+Math.sin(an)*len*.22,18*u,i*13+fl);
+  g.strokeStyle=i%2?'#b9a8ff':'#ffffff';g.globalAlpha=.8*fade;g.lineWidth=2.2*u;g.beginPath();P.forEach((q,j)=>g[j?'lineTo':'moveTo'](q[0],q[1]));g.stroke()}
+ g.globalAlpha=1;glowAt(e.x,e.y,200*u,200*u,'#b9a8ff',fade);glowAt(e.x,e.y,90*u,90*u,'#ffffff',clamp(1-t*2.2));
+ sparkSpray(e.x,e.y,u,t,{n:90,v:1300,col:'#b9a8ff',core:'#ffffff',seed:23,floor:e.gy});norm();
+ wave(e.x,e.y,t/.5,380*u,u,1,'#d8ccff');wave(e.x,e.gy,t/.7,420*u,u,.26,'#b9a8ff');dustRing(e.x,e.gy,u,t,320,24);
+ g.restore()};
+
+// a real fire beam: roaring flames along the whole length, then a fireball with a smoke column
+FINISH.ember=function(k,e,t){const u=e.u;g.save();
+ const B0=beamBody(k,e,t,{th:50,c:['#a01a04','#ff7a14','#ffe9a0']});
+ if(B0.th>2){add();for(let i=0;i<(HQ?64:38);i++){const s=(seeded(i)+t*(1.8+seeded(i+1)*.8))%1,px=B0.x0+(B0.tipx-B0.x0)*s,py=B0.y+(seeded(i+2)-.5)*B0.th*.9-s*20*u;
+   flame(px,py,(34+seeded(i+3)*26)*u,seeded(i+4)*.6+t*.2,.7*B0.fade,i)}norm()}
+ const s=t-.1;if(s>0){smokeColumn(e.x,e.y,u,s,22,'#2a2126',150,220,61);add();glowAt(e.x,e.y,330*u,330*u,'#ff7a14',clamp(1-s*1.7));glowAt(e.x,e.y,150*u,150*u,'#fff0c0',clamp(1-s*5));
+  for(let i=0;i<56;i++){const l=.45+seeded(i)*.4;if(s>=l)continue;const a=seeded(i+1)*TAU,d=(1-Math.exp(-5*s))*(30+seeded(i+2)*170)*u;
+   flame(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d*.8-s*90*u,(38+s*55)*u*(.5+seeded(i+3)*.7),s/l,(1-s/l)*.85,i)}
+  sparkSpray(e.x,e.y,u,s,{n:110,v:1400,grav:1200,life:1.1,col:'#ff8a1e',seed:71,floor:e.gy});norm();
+  debris(e.x,e.y,e.gy,u,s,18,850,23);dustRing(e.x,e.gy,u,s,320,24);wave(e.x,e.y,s/.55,360*u,u);wave(e.x,e.gy,s/.7,420*u,u,.26,'#ffd0a0')}
+ g.restore()};
+
+// everything is pulled into a dark core, held for a moment, then released as a violet shockwave
+FINISH.void=function(k,e,t){const u=e.u,fade=fadeOut(k,.7);g.save();
+ const p=clamp(t/.55);
+ if(t<.7){add();
+  for(let i=0;i<70;i++){const a=seeded(i)*TAU,r0=(420+seeded(i+1)*300)*u,pr=clamp(t*1.6+seeded(i+2)*.2),r=r0*(1-pr*pr)+10,x=e.x+Math.cos(a+pr*3)*r,y=e.y+Math.sin(a+pr*3)*r*.55,sz=(2+seeded(i+3)*4)*u;
+   g.globalAlpha=(1-pr)*.9;g.fillStyle=i%3?'#d9c2ff':'#ffffff';g.beginPath();g.arc(x,y,sz,0,TAU);g.fill()}
+  g.globalAlpha=1;norm();
+  const R=(30+ease(p)*70)*u*(t<.6?1:Math.max(0,1-(t-.6)*8));
+  if(R>2){const gr=g.createRadialGradient(e.x,e.y,0,e.x,e.y,R*1.6);gr.addColorStop(0,'rgba(4,0,10,1)');gr.addColorStop(.62,'rgba(8,0,18,.96)');gr.addColorStop(1,'rgba(90,30,170,0)');g.fillStyle=gr;g.beginPath();g.arc(e.x,e.y,R*1.6,0,TAU);g.fill();
+   add();g.lineWidth=3*u;for(let i=0;i<4;i++){g.strokeStyle=i%2?'#a45cff':'#e8d8ff';g.globalAlpha=.8*(1-i*.15);g.beginPath();g.ellipse(e.x,e.y,R*(1.15+i*.28),R*(.34+i*.08),-.4+t*(i%2?2:-2),0,TAU);g.stroke()}
+   glowAt(e.x,e.y,R*3,R*3,'#7a30ff',.5);g.globalAlpha=1;norm()}}
+ const s=t-.55;if(s>0){add();const f=clamp(1-s*1.1);glowAt(e.x,e.y,360*u,360*u,'#a45cff',f);glowAt(e.x,e.y,160*u,160*u,'#ffffff',clamp(1-s*3));
+  sparkSpray(e.x,e.y,u,s,{n:100,v:1300,col:'#c9a0ff',core:'#ffffff',seed:41,floor:e.gy});norm();
+  wave(e.x,e.y,s/.45,420*u,u,1,'#d8b8ff');wave(e.x,e.y,(s-.1)/.5,520*u,u,.7,'#a45cff');wave(e.x,e.gy,s/.7,440*u,u,.26,'#a45cff');dustRing(e.x,e.gy,u,s,340,26);debris(e.x,e.y,e.gy,u,s,16,800,29)}
+ g.restore()};
+
 // snapshot of the current frame, used when a finisher moves the picture itself
 const SNAP=cv(1);
 function BLOOM_SNAP(){const s=g.canvas;if(SNAP.width!=s.width||SNAP.height!=s.height){SNAP.width=s.width;SNAP.height=s.height}const q=SNAP.getContext('2d');q.drawImage(s,0,0);return SNAP}
