@@ -50,6 +50,10 @@ function drawSelect(now,real){
  for(const i of unk){const q=proj(fpx(i),0);g.fillStyle='#0007';g.beginPath();g.ellipse(q.x,q.gy+3*q.sc,48*q.sc,8*q.sc,0,0,7);g.fill();txt('?',q.x,q.gy-50*q.sc,Math.round(70*q.sc),'#ffcf66')}
  tvHud(now,real,Ht,Hb);
  TV.sh=Math.max(TV.sh,shake);TV.pn=Math.max(TV.pn,punch*.7);shake=0;freeze=0;flash=0;punch=0}
+// ---------- campaign: ten fixed opponents, each one smarter than the last ----------
+const CAMP={on:0,lvl:0,me:null};
+// numbers are positions in CAST: Totoy, Kid Kamao, DJ Jepoy, Tatay Berting, Luz, Mika, Nok, Tank Rodel, Lakan, Master Wu (boss)
+const LADDER=[0,1,6,5,4,7,3,10,9,8];
 let LIST=[],pickI=[0,1],side=0,cursor=0,selN=0;
 async function openSelect(t,pickedMine=0){train=t;const n=++selN;full_();document.activeElement.blur();closeHall();outAll();
  const mine={name:$('nm').value||'You',style:myStyle,set:out,img:face(out,myStyle)};
@@ -69,12 +73,13 @@ function showSel(){$('tag2').textContent=PVP?'2P':'CPU';$('selhead').textContent
   $('i'+(s+1)).textContent=!e?'':e.random?'Surprise fighter':ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}}
 const resolveRandom=e=>e.random?pickC(LIST.filter(x=>!x.random)):e;
 function confirmPick(){if(mode!='select'||PV[1].locked)return;if(LIST[pickI[side]].random){const real=LIST.map((e,i)=>e.random?-1:i).filter(i=>i>=0);pickI[side]=pickC(real);cursor=pickI[side]}
- beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(!side){side=1;hover(pickI[1]);return}PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650)}
+ beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(!side&&CAMP.on){CAMP.lvl=0;CAMP.me=LIST[pickI[0]];PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650);return}
+ if(!side){side=1;hover(pickI[1]);return}PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650)}
 function backPick(){if(side){side=0;hover(pickI[0])}else setMode('title')}
 let vsTimer=0;
-function versus(){const a=resolveRandom(LIST[pickI[0]]),b=resolveRandom(LIST[pickI[1]]);
+function versus(){const a=CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]]),b=CAMP.on?castList()[LADDER[CAMP.lvl]]:resolveRandom(LIST[pickI[1]]);
  Object.assign(P1,{style:a.style,set:a.set,name:a.name,alt:0});Object.assign(BOT,{style:b.style,set:b.set,name:b.name,alt:a.set===b.set?1:0});
- [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name});
+ [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name+(s&&CAMP.on?' · '+(CAMP.lvl+1)+'/10':'')});
  mode='vs';$('vs').classList.remove('hide');beep(130,.5,'sawtooth');clearTimeout(vsTimer);vsTimer=setTimeout(startFight,1800)}
 function startFight(){clearTimeout(vsTimer);if(mode!='vs')return;setMode('play')}
 $('vs').onclick=startFight;
@@ -88,7 +93,7 @@ function moveList(){$('atks').innerHTML='';$('combos').innerHTML='';const S=ST[P
  CMD[P1.style].forEach((m,n)=>mkb('atks',label(m)+' ('+(n<2?'FWD ':'BACK ')+'JK'[n%2]+')',()=>attack(P1,n%2,n<2?1:-1)));
  for(const [n,q] of SIG[P1.style])mkb('combos',n+' ('+spell(q)+')',()=>playString(P1,q));
  const rows=a=>'<table>'+a.map(([l,r])=>`<tr><td>${l}</td><td>${r}</td></tr>`).join('')+'</table>';
- const pv=PVP&&mode=='play';$('list').innerHTML=`${pv?PVPHELP:`<p>${S.n}. WASD moves, double-tap to run, Space jumps. Shift blocks high, Shift+S blocks low. P throws and beats blocking. Hit an attacking opponent for a COUNTER. Under 30 health you get RAGE damage. Your signature move (I) costs half the power gauge; hold Shift as it starts to block it. ↑ launches, ↓ slams.</p>`}<h3>SIGNATURE COMBOS</h3>`+rows(SIG[P1.style].map(([n,q])=>[n,spell(q)]))+'<h3>COMMAND MOVES</h3>'+rows(CMD[P1.style].map((m,n)=>[label(m),(n<2?'Toward':'Away')+' + '+'JK'[n%2]]))+(pv?'<h3>1P BUTTONS ('+S.n+')</h3>'+rows(Object.keys(K1).map(k=>[label(mv(P1,K1[k])),k.toUpperCase()]))+'<h3>2P BUTTONS ('+ST[BOT.style].n+')</h3>'+rows(Object.keys(K2).map(k=>[K2[k]==6?ST[BOT.style].sp:NAME[mv(BOT,K2[k])],k.toUpperCase()])):'<h3>BUTTONS</h3>'+rows(Object.keys(KEY).map(k=>[label(mv(P1,KEY[k])),k.toUpperCase()])))+'<h3>CHAINS</h3>'+rows(Object.entries(COMBOS).map(([q,n])=>[n,spell(q)]))}
+ const pv=PVP&&mode=='play';$('list').innerHTML=`${pv?PVPHELP:`<p>${S.n}. WASD moves, double-tap to run, Space jumps. Shift blocks high, Shift+S blocks low. P throws and beats blocking. Hit an attacking opponent for a COUNTER. Under 30 health you get RAGE damage. Your signature move (I) needs a full power gauge and uses all of it. To block one, press Shift as it starts (holding it early does not count). ↑ launches, ↓ slams.</p>`}<h3>SIGNATURE COMBOS</h3>`+rows(SIG[P1.style].map(([n,q])=>[n,spell(q)]))+'<h3>COMMAND MOVES</h3>'+rows(CMD[P1.style].map((m,n)=>[label(m),(n<2?'Toward':'Away')+' + '+'JK'[n%2]]))+(pv?'<h3>1P BUTTONS ('+S.n+')</h3>'+rows(Object.keys(K1).map(k=>[label(mv(P1,K1[k])),k.toUpperCase()]))+'<h3>2P BUTTONS ('+ST[BOT.style].n+')</h3>'+rows(Object.keys(K2).map(k=>[K2[k]==6?ST[BOT.style].sp:NAME[mv(BOT,K2[k])],k.toUpperCase()])):'<h3>BUTTONS</h3>'+rows(Object.keys(KEY).map(k=>[label(mv(P1,KEY[k])),k.toUpperCase()])))+'<h3>CHAINS</h3>'+rows(Object.entries(COMBOS).map(([q,n])=>[n,spell(q)]))}
 for(const [k,t] of [[null,'Idle'],['walk','Walk'],['run','Run'],['jump','Jump'],['guard','Block'],['low','Low block']])mkb('moves',t,()=>{P1.blk=k=='guard'||k=='low';P1.low=k=='low';P1.pv=P1.blk?null:k});
 for(const c of ['#1b1035','#ffffff','#ff3e8a','#ffd23f','#2a7fff','#35c96b','#ffb36b','#7a4a2a']){const b=mkb('sws','',()=>{$('col').value=c});b.className='sw';b.style.background=c;b.setAttribute('aria-label','Color '+c)}
 // ---------- hero slots ----------
