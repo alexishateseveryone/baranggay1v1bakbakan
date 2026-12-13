@@ -1256,3 +1256,12 @@ add2('streetball',2,(e,t,u,f)=>{const q=clamp(t/.44),x=e.x-e.d*(1-q)*560*u,y=e.y
    for(let i=0;i<34;i++){const vx=(R(i+20)-.5)*900,vy=300+R(i+21)*650,h=Math.max(0,vy*s-900*s*s),q=Math.min(s,vy/900),w=(12+R(i+22)**2*34)*u;A(clamp((1.3-s)*3));g.save();g.translate(e.x+vx*q*u,e.gy+(R(i+23)-.5)*50*u-h*u);g.rotate(q*(R(i+24)*18-9));g.drawImage(sprites().stone[i%10].c,-w/2,-w/2,w,w);g.restore()}}
   if(t>.27&&t<.34){add();night('#fff2d8',(.34-t)*11)}norm();bloom(.2*out)});
 })();
+
+// ---------- built once while loading, freed when the match is over ----------
+// warming runs every finisher once on a hidden canvas, a few per tick, so each glow, smoke texture and stage sprite is cached before the first fight
+function FXWARM(done){try{sprites();noisePuffs()}catch(e){}
+ const jobs=[];for(const k in FX2)for(const n of [1,2])if(FX2[k]&&FX2[k][n])jobs.push(FX2[k][n]);
+ const c=document.createElement('canvas');c.width=640;c.height=360;const cx=c.getContext('2d'),keep=g;let i=0;
+ const step=()=>{try{g=cx;const e={x:320,y:150,gy:260,u:.7,d:1};for(let n=0;n<3&&i<jobs.length;n++,i++){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,640,360);jobs[i](.3,e,.3)}}catch(err){i=jobs.length}finally{try{g=keep}catch(e){}}
+  if(i<jobs.length)setTimeout(step,16);else{c.width=c.height=1;done&&done()}};step()}
+function FXRELEASE(){for(const k in glowCache)delete glowCache[k];for(const k in PUFFC)delete PUFFC[k];for(const k in SPR)delete SPR[k];for(const b of BLOOM){b.width=b.height=1}}
