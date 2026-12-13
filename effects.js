@@ -95,7 +95,7 @@ let SPARKS=[],PUFFS=[],FLASHES=[],FXT=0;
 const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
 // glow and smoke images are painted once and re-stamped, so hundreds of particles stay cheap
 const glowCache={};
-function glow(col){let c=glowCache[col];if(!c){c=glowCache[col]=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d'),r=q.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'#ffffff');r.addColorStop(.07,'#fffffff0');r.addColorStop(.16,col+'e0');r.addColorStop(.34,col+'66');r.addColorStop(.62,col+'1c');r.addColorStop(1,col+'00');q.fillStyle=r;q.fillRect(0,0,256,256)}return c}
+function glow(col){let c=glowCache[col];if(!c){c=glowCache[col]=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),r=q.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#ffffff');r.addColorStop(.07,'#fffffff0');r.addColorStop(.16,col+'e0');r.addColorStop(.34,col+'66');r.addColorStop(.62,col+'1c');r.addColorStop(1,col+'00');q.fillStyle=r;q.fillRect(0,0,128,128)}return c}
 let SMOKE;
 function smokeImg(){if(SMOKE)return SMOKE;SMOKE=document.createElement('canvas');SMOKE.width=SMOKE.height=128;const q=SMOKE.getContext('2d');for(let i=0;i<14;i++){const x=64+(Math.random()-.5)*56,y=64+(Math.random()-.5)*56,r=18+Math.random()*22,gr=q.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(232,224,212,.28)');gr.addColorStop(1,'rgba(232,224,212,0)');q.fillStyle=gr;q.beginPath();q.arc(x,y,r,0,7);q.fill()}return SMOKE}
 // x,y screen point, ang = direction the blow travels, gy = floor height on screen, u = camera scale
@@ -747,7 +747,7 @@ const path=P=>{g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0
 const stroke=(p,w,c,a)=>{A(a);g.strokeStyle=c;g.lineWidth=w;path(p);g.stroke()};
 const shade=(x0,y0,x1,y1,stops)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,c])=>gr.addColorStop(o,c));return gr};
 // hot metal: drag, gravity, one bounce, cooling from white to the trail colour
-const embers=(e,t,x,y,n,v,seed,hot,cool,grav=900)=>{if(t<0)return;const u=e.u;for(let i=0;i<n;i++){const s=seed+i,life=.35+R(s)*.9;if(t>life)continue;const a=R(s+1)*TAU,sp=(.15+R(s+2)**2)*v*u,
+const embers=(e,t,x,y,n,v,seed,hot,cool,grav=900)=>{if(t<0)return;n=Math.round(n*(HQ?1:.45));const u=e.u;for(let i=0;i<n;i++){const s=seed+i,life=.35+R(s)*.9;if(t>life)continue;const a=R(s+1)*TAU,sp=(.15+R(s+2)**2)*v*u,
    at=q=>{const d=(1-Math.exp(-3.5*q))/3.5,py=y+Math.sin(a)*sp*d+grav*q*q*u;return[x+Math.cos(a)*sp*d,py>e.gy?e.gy-(py-e.gy)*.3:py]},k=1-t/life,p=[at(Math.max(0,t-.035)),at(t)];
    stroke(p,5*u*k,cool,k*.35);stroke(p,1.6*u*k+.4,t<life*.4?hot:cool,k)}};
 // the whole stage dips to a tint so the light reads
@@ -762,11 +762,12 @@ const orb=(x,y,r,col,lite,a,t)=>{if(a<=.01||r<2)return;g.save();add();glowAt(x,y
 const flare=(e,t,col,lite,S=1)=>{const u=e.u*S;g.save();add();glowAt(e.x,e.y,(210+t*520)*u,(190+t*440)*u,col,clamp(1-t*2.2)*.9);glowAt(e.x,e.y,120*u,120*u,'#ffffff',clamp(1-t*7));glowAt(e.x,e.y,(1000-t*200)*u,24*u*clamp(1-t*2),lite,clamp(1-t*3)*.9);
  if(t<.3){g.globalAlpha=1-t/.3;glint(e.x,e.y,(190+t*320)*u,t*2.4)}g.restore();if(t<.5)warp(e.x,e.y,(50+ease(t/.5)*360)*u,52*u*(1-t/.5),1.13,1)};
 // floor: coloured light on the ground, rolling dust, thrown stage stones
-const floor=(e,t,col,n=14,seed=0,R0=330,lit=.7)=>{const u=e.u;g.save();add();glowAt(e.x,e.gy,R0*u*(.7+t*.6),R0*.2*u,col,lit*clamp(1-t*1.1));g.restore();dustRing(e.x,e.gy,u,t,R0,22,SOIL[stage][1],seed);if(n)debris(e.x,e.gy-6*u,e.gy,u,t,n,900,seed)};
+const floor=(e,t,col,n=14,seed=0,R0=330,lit=.7)=>{const u=e.u;n=Math.round(n*(HQ?1:.5));g.save();add();glowAt(e.x,e.gy,R0*u*(.7+t*.6),R0*.2*u,col,lit*clamp(1-t*1.1));g.restore();dustRing(e.x,e.gy,u,t,R0,22,SOIL[stage][1],seed);if(n)debris(e.x,e.gy-6*u,e.gy,u,t,n,900,seed)};
 // hot sparks
-const sp=(e,t,n,col,v,seed,o={})=>{if(t<=0)return;g.save();add();sparkSpray(o.x??e.x,o.y??e.y,e.u,t,{n,dir:o.dir??0,cone:o.cone??TAU,v,grav:o.grav??900,life:o.life??1,col,core:o.core??'#fff6d8',seed,floor:e.gy});g.restore()};
+const QL=()=>HQ?1:.45;
+const sp=(e,t,n,col,v,seed,o={})=>{if(t<=0)return;n=Math.max(8,Math.round(n*QL()));g.save();add();sparkSpray(o.x??e.x,o.y??e.y,e.u,t,{n,dir:o.dir??0,cone:o.cone??TAU,v,grav:o.grav??900,life:o.life??1,col,core:o.core??'#fff6d8',seed,floor:e.gy});g.restore()};
 // smoke, as a cloud of textured puffs
-const smoke=(e,t,n,col,spread,rise,a=.4,y0=e.gy)=>{const u=e.u;for(let i=0;i<n;i++){const q=clamp(t*1.2-R(i+3)*.3);if(q<=0)continue;puffAt(e.x+(R(i+5)-.5)*spread*u*(.3+q),y0-q*rise*u*(.4+R(i+6)),(26+q*60+R(i+7)*40)*u,col,a*clamp(q*8)*clamp(1.15-q),i+q*(R(i)-.5)*3,i&3,.8)}};
+const smoke=(e,t,n,col,spread,rise,a=.4,y0=e.gy)=>{const u=e.u;n=Math.ceil(n*(HQ?1:.5));for(let i=0;i<n;i++){const q=clamp(t*1.2-R(i+3)*.3);if(q<=0)continue;puffAt(e.x+(R(i+5)-.5)*spread*u*(.3+q),y0-q*rise*u*(.4+R(i+6)),(26+q*60+R(i+7)*40)*u,col,a*clamp(q*8)*clamp(1.15-q),i+q*(R(i)-.5)*3,i&3,.8)}};
 // a slash of light, thin at both ends: halo, body, white edge
 const blade=(x0,y0,x1,y1,w,col,lite,a)=>{if(a<=.01||w<.3)return;const mx=(x0+x1)/2,my=(y0+y1)/2;g.save();add();for(const[m,c,al]of[[4.2,col,.22],[2,col,.6],[1,lite,.95],[.38,'#ffffff',1]]){g.fillStyle=c;g.globalAlpha=clamp(a*al);needle(mx,my,x0,y0,w*m);needle(mx,my,x1,y1,w*m)}g.restore()};
 // a bolt, drawn in the same layers as the storm finishers
@@ -774,7 +775,7 @@ const zap=(P,w,col,a)=>{g.save();add();g.lineJoin=g.lineCap='round';for(const[k,
 // a lit, shaded ball of cloth, metal or wood: cheap but convincing volume
 const ball=(x,y,r,hi,mid,lo,a=1)=>{g.save();g.globalAlpha=clamp(a);const gr=g.createRadialGradient(x-r*.35,y-r*.38,r*.08,x,y,r);gr.addColorStop(0,hi);gr.addColorStop(.55,mid);gr.addColorStop(1,lo);g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.restore()};
 const grade=(f,c,a)=>night(c,a*f);
-const fin=(f,k=.15)=>{norm();bloom(k*f)};
+const fin=(f,k=.15)=>{norm();if(HQ)bloom(k*f)};
 // thrown from the impact: arcs up, falls, rests on the floor
 const toss=(e,t,i,v=800)=>{const a=-(.1+R(i)*.8)*3.1416,s=(260+R(i+1)*v)*e.u;return[e.x+Math.cos(a)*s*t,Math.min(e.gy,e.y+Math.sin(a)*s*t+1100*e.u*t*t)]};
 // ===== brawler
