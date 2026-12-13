@@ -207,7 +207,11 @@ function occlude(){if(!T3||!WORLD)return;const sa=Math.sin(cam.a||0),ca=Math.cos
  SC3.background=null;T3.setClearColor(0,0);T3.shadowMap.autoUpdate=false;
  for(const f of [P1,BOT]){const fz=dep(f.p.x,f.p.z)+14,S=f.scr,front=WORLD.children.filter((o,i)=>was[SC3.children.length+i]&&!o.userData.bit&&dep(o.position.x,o.position.z)>fz&&Math.abs(proj(o.position.x,o.position.z).x-S.x)<200*S.sc);if(!front.length)continue;
   for(const o of SC3.children)o.visible=o===WORLD||!!o.isLight;for(const o of WORLD.children)o.visible=front.includes(o);
-  T3.clear();T3.render(SC3,CAM);g.save();g.beginPath();g.rect(S.x-110*S.sc,S.gy-(240+(f.y||0))*S.sc,220*S.sc,(255+(f.y||0))*S.sc);g.clip();g.drawImage(T3.domElement,0,0,W,H);g.restore();
+  const k3=T3.S||1,rx0=Math.max(0,Math.floor(S.x-110*S.sc)),ry0=Math.max(0,Math.floor(S.gy-(240+(f.y||0))*S.sc)),rx1=Math.min(W,Math.ceil(S.x+110*S.sc)),ry1=Math.min(H,Math.ceil(S.gy+15*S.sc));
+  if(rx1<=rx0||ry1<=ry0)continue;
+  // only the box around the fighter is drawn and copied, not the whole screen
+  T3.setScissorTest(true);T3.setScissor(Math.floor(rx0*k3),Math.floor((H-ry1)*k3),Math.ceil((rx1-rx0)*k3),Math.ceil((ry1-ry0)*k3));T3.clear();T3.render(SC3,CAM);T3.setScissorTest(false);
+  g.drawImage(T3.domElement,rx0*k3,ry0*k3,(rx1-rx0)*k3,(ry1-ry0)*k3,rx0,ry0,rx1-rx0,ry1-ry0);
   all.forEach((o,i)=>o.visible=was[i])}
  SC3.background=bg}
 function setStage(k){stage=k;$('stg').textContent=$('stg2').textContent='Stage: '+STG[k];sprites();build()}
