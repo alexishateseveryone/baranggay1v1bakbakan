@@ -42,7 +42,7 @@ function drawSelect(now,real){
  cam={a:sh.a+Math.sin(t*.8)*.006,p:sh.p,mx:sh.x+Math.sin(t*1.3)*3,mz:Math.cos(t*1.1)*3,z:zm,oy:(Ht+Hb)/2+sh.h*zm-H/2+Math.sin(t*2.1)*2+(Math.random()-.5)*TV.sh*.5};
  g.setTransform(st.width/W,0,0,st.height/H,0,0);g.filter='none';g.clearRect(0,0,W,H);if(!draw3d(now))arena();
  const xs=[proj(-FXD,0).x,proj(FXD,0).x],face=xs[1]>=xs[0]?1:-1,list=[],unk=[];
- for(const i of [0,1]){const f=PV[i],e=i>side?null:LIST[pickI[i]],x=fpx(i);
+ for(const i of [0,1]){const f=PV[i],e=ONL.on&&i==1?ONL.opp:i>side?null:LIST[pickI[i]],x=fpx(i);
   if(!e||e.random){f.key=null;unk.push(i);continue}
   if(f.key!==e){f.key=e;f.reset(0,i?-1:1);Object.assign(f,{style:e.style,set:e.set,alt:i&&LIST[pickI[0]].set===e.set?1:0,trail:{h1:[],h2:[],f1:[],f2:[]}});f.p={x,z:0};puff(f,6)}
   const dir=i?-face:face;f.p={x,z:0};f.scr={...proj(x,0),dir};f.step(real,null);f.p={x,z:0};f.scr={...proj(x,0),dir};list.push(f)}
@@ -60,7 +60,7 @@ async function openSelect(t,pickedMine=0,watch){train=t;
  if(watch!=null)watchSel=watch;else if(mode!='play')watchSel=0;
  const n=++selN;full_();document.activeElement.blur();closeHall();outAll();
  const mine={name:$('nm').value||'You',style:myStyle,set:out,img:face(out,myStyle)};
- const saved=await Promise.all(heroes.map((h,i)=>h&&i!=slot?heroEntry(h):null).filter(Boolean));if(n!=selN)return;
+ const saved=await Promise.all(heroes.map((h,i)=>h&&i!=slot?heroEntry(h).then(e=>(e.hero=h,e)):null).filter(Boolean));if(n!=selN)return;
  LIST=[mine,...castList(),{random:1,name:'Random'},...saved];
  setMode('select');const box=$('roster');box.innerHTML='';
  LIST.forEach((e,i)=>{const b=document.createElement('button');b.setAttribute('role','option');b.setAttribute('aria-label',e.name);
@@ -70,20 +70,21 @@ async function openSelect(t,pickedMine=0,watch){train=t;
  PV[0].key=PV[1].key=null;PV[1].locked=0;clearGround();fx=[];side=pickedMine?1:0;pickI=[0,1+(Math.random()*CAST.length|0)];hover(pickI[side]);tvReset()}
 function hover(i,scroll=1){const moved=i!==cursor;cursor=pickI[side]=i;showSel();if(scroll){const box=$('roster'),b=box.children[i];box.scrollTo({left:b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}beep(660,.04);if(moved&&mode=='select')tvCut('push',side)}
 const step=d=>hover(((cursor+d)%LIST.length+LIST.length)%LIST.length);
-function showSel(){document.querySelector('#sel .side .tag').textContent=watchSel?'CPU 1':'1P';$('tag2').textContent=watchSel?'CPU 2':PVP?'2P':'CPU';$('selhead').textContent=watchSel?(side?'Select the second CPU fighter':'Select the first CPU fighter'):side?(train?'Select a training dummy':PVP?'2P: select your fighter':'Select your opponent'):(PVP?'1P: select your fighter':'Select your fighter');
+function showSel(){document.querySelector('#sel .side .tag').textContent=watchSel?'CPU 1':ONL.on?'YOU':'1P';$('tag2').textContent=watchSel?'CPU 2':ONL.on?'OPP':PVP?'2P':'CPU';$('selhead').textContent=watchSel?(side?'Select the second CPU fighter':'Select the first CPU fighter'):side?(train?'Select a training dummy':PVP?'2P: select your fighter':'Select your opponent'):(PVP&&!ONL.on?'1P: select your fighter':'Select your fighter');
  [...$('roster').children].forEach((b,i)=>{b.classList.toggle('p1',i==pickI[0]);b.classList.toggle('p2',side==1&&i==pickI[1]);b.classList.toggle('cur',i==cursor);b.setAttribute('aria-selected',i==cursor)});
  for(const s of [0,1]){const e=s>side?null:LIST[pickI[s]];$('n'+(s+1)).textContent=e?e.name:'???';
-  $('i'+(s+1)).textContent=!e?'':e.random?'Surprise fighter':ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}}
+  $('i'+(s+1)).textContent=!e?'':e.random?'Surprise fighter':ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}
+ if(ONL.on)ONL.showOpp()}
 const resolveRandom=e=>e.random?pickC(LIST.filter(x=>!x.random)):e;
 function confirmPick(){if(mode!='select'||PV[1].locked)return;if(LIST[pickI[side]].random){const real=LIST.map((e,i)=>e.random?-1:i).filter(i=>i>=0);pickI[side]=pickC(real);cursor=pickI[side]}
- beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(!side&&CAMP.on){CAMP.lvl=0;CAMP.me=LIST[pickI[0]];PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650);return}
+ beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(ONL.on){PV[1].locked=1;ONL.pick(LIST[pickI[0]]);return}if(!side&&CAMP.on){CAMP.lvl=0;CAMP.me=LIST[pickI[0]];PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650);return}
  if(!side){side=1;hover(pickI[1]);return}PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650)}
 function backPick(){if(side){side=0;hover(pickI[0])}else setMode('title')}
 let vsTimer=0;
 function fieldPair(a,b){Object.assign(P1,{style:a.style,set:a.set,name:a.name,alt:0});Object.assign(BOT,{style:b.style,set:b.set,name:b.name,alt:a.set===b.set?1:0})}
 // Watch keeps your picks from match to match; a Random side rolls a new fighter each time
 const nextWatch=()=>fieldPair(...watchPair.map(resolveRandom));
-function versus(){const a=CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]]),b=CAMP.on?castList()[LADDER[CAMP.lvl]]:resolveRandom(LIST[pickI[1]]);
+function versus(A,B){const a=A||(CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]])),b=B||(CAMP.on?castList()[LADDER[CAMP.lvl]]:resolveRandom(LIST[pickI[1]]));
  fieldPair(a,b);watchPair=watchSel?[LIST[pickI[0]],LIST[pickI[1]]]:null;
  [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name+(s&&CAMP.on?' · '+(CAMP.lvl+1)+'/10':'')});
  mode='vs';$('vs').classList.remove('hide');beep(130,.5,'sawtooth');clearTimeout(vsTimer);vsTimer=setTimeout(startFight,1800)}
@@ -99,7 +100,7 @@ function moveList(){$('atks').innerHTML='';$('combos').innerHTML='';const S=ST[P
  CMD[P1.style].forEach((m,n)=>mkb('atks',label(m)+' ('+(n<2?'FWD ':'BACK ')+'JK'[n%2]+')',()=>attack(P1,n%2,n<2?1:-1)));
  for(const [n,q] of SIG[P1.style])mkb('combos',n+' ('+spell(q)+')',()=>playString(P1,q));
  const rows=a=>'<table>'+a.map(([l,r])=>`<tr><td>${l}</td><td>${r}</td></tr>`).join('')+'</table>';
- const pv=PVP&&mode=='play';$('list').innerHTML=`${pv?PVPHELP:`<p>${S.n}. WASD moves, double-tap to run, Space jumps. Shift blocks high, Shift+S blocks low. P throws and beats blocking. Hit an attacking opponent for a COUNTER. Under 30 health you get RAGE damage. Your signature move (I) needs a full power gauge and uses all of it. To block one, press Shift as it starts (holding it early does not count). ↑ launches, ↓ slams.</p>`}<h3>SIGNATURE COMBOS</h3>`+rows(SIG[P1.style].map(([n,q])=>[n,spell(q)]))+'<h3>COMMAND MOVES</h3>'+rows(CMD[P1.style].map((m,n)=>[label(m),(n<2?'Toward':'Away')+' + '+'JK'[n%2]]))+(pv?'<h3>1P BUTTONS ('+S.n+')</h3>'+rows(Object.keys(K1).map(k=>[label(mv(P1,K1[k])),k.toUpperCase()]))+'<h3>2P BUTTONS ('+ST[BOT.style].n+')</h3>'+rows(Object.keys(K2).map(k=>[K2[k]==6?ST[BOT.style].sp:NAME[mv(BOT,K2[k])],k.toUpperCase()])):'<h3>BUTTONS</h3>'+rows(Object.keys(KEY).map(k=>[label(mv(P1,KEY[k])),k.toUpperCase()])))+'<h3>CHAINS</h3>'+rows(Object.entries(COMBOS).map(([q,n])=>[n,spell(q)]))}
+ const pv=PVP&&!ONL.on&&mode=='play';$('list').innerHTML=`${pv?PVPHELP:`<p>${S.n}. WASD moves, double-tap to run, Space jumps. Shift blocks high, Shift+S blocks low. P throws and beats blocking. Hit an attacking opponent for a COUNTER. Under 30 health you get RAGE damage. Your signature move (I) needs a full power gauge and uses all of it. To block one, press Shift as it starts (holding it early does not count). ↑ launches, ↓ slams.</p>`}<h3>SIGNATURE COMBOS</h3>`+rows(SIG[P1.style].map(([n,q])=>[n,spell(q)]))+'<h3>COMMAND MOVES</h3>'+rows(CMD[P1.style].map((m,n)=>[label(m),(n<2?'Toward':'Away')+' + '+'JK'[n%2]]))+(pv?'<h3>1P BUTTONS ('+S.n+')</h3>'+rows(Object.keys(K1).map(k=>[label(mv(P1,K1[k])),k.toUpperCase()]))+'<h3>2P BUTTONS ('+ST[BOT.style].n+')</h3>'+rows(Object.keys(K2).map(k=>[K2[k]==6?ST[BOT.style].sp:NAME[mv(BOT,K2[k])],k.toUpperCase()])):'<h3>BUTTONS</h3>'+rows(Object.keys(KEY).map(k=>[label(mv(P1,KEY[k])),k.toUpperCase()])))+'<h3>CHAINS</h3>'+rows(Object.entries(COMBOS).map(([q,n])=>[n,spell(q)]))}
 for(const [k,t] of [[null,'Idle'],['walk','Walk'],['run','Run'],['jump','Jump'],['guard','Block'],['low','Low block']])mkb('moves',t,()=>{P1.blk=k=='guard'||k=='low';P1.low=k=='low';P1.pv=P1.blk?null:k});
 for(const c of ['#1b1035','#ffffff','#ff3e8a','#ffd23f','#2a7fff','#35c96b','#ffb36b','#7a4a2a']){const b=mkb('sws','',()=>{$('col').value=c});b.className='sw';b.style.background=c;b.setAttribute('aria-label','Color '+c)}
 // ---------- hero slots ----------
