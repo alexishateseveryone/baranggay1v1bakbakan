@@ -67,30 +67,41 @@ async function goGuest(st){if(!ONL.on||ONL.host||!ONL.mine)return;const e=await 
  versus(e,ONL.mine)}
 ONL.toSelect=()=>{send(['sel']);resetPicks();openSelect(0)};
 ONL.again=()=>{if(ONL.host){match();send(['rm'])}else{send(['rr']);toast('Rematch requested')}};
+// ---- specials: the casting device says "I started my signature", so the other screen always plays it ----
+// Before, the other device only replayed the button press, and its own copy of the fighter could refuse it (power gauge a few
+// milliseconds behind, still in a hit animation...). Then the victim's health dropped from the snapshots with no animation at all.
+let ultHooked=0;
+function hookUlt(){if(ultHooked||typeof beginUlt!='function'||typeof endUlt!='function')return;ultHooked=1;
+ const b0=beginUlt,e0=endUlt;
+ beginUlt=function(f){f.ultAt=performance.now();b0(f);if(ONL.on&&f===ONL.me()&&ULT&&ULT.f===f)send(['u'])};
+ endUlt=function(){const f=ULT&&ULT.f;e0();if(f)f.ultEnd=performance.now()}}
+// make a fighter start its signature here, whatever its local state says. soft = recovering from a snapshot, so never repeat one that just played
+function forceUlt(o,soft){if(!o||ULT||!ONL.on||mode!='play'||R_.ph!='fight'||o.hp<=0)return;const now=performance.now();
+ if(soft&&(now-(o.ultAt||-1e9)<9000||now-(o.ultEnd||-1e9)<9000))return;
+ Object.assign(o,{meter:100,stun:0,state:'',atk:null,auto:[],blk:0,low:0,sq:0,y:0,vy:0,pv:null,chain:[]});
+ attack(o,6,0)}
 // ---- snapshots: the host's numbers win ----
 const rushNow=()=>!!(window.AirCombat&&AirCombat.rush),r1=v=>+(+v||0).toFixed(1);
 function snapPack(){const F=f=>({x:r1(f.p.x),z:r1(f.p.z),y:r1(f.y),vy:Math.round(f.vy||0),vx:Math.round(f.vx||0),hp:r1(f.hp),lag:r1(f.lag),m:r1(f.meter),st:Math.round(f.stun||0),sa:f.state||'',dn:Math.round(f.down||0),dz:Math.round(f.dizzy||0),sf:Math.round(f.safe||0),hv:f.heavy?1:0,bn:f.bounced?1:0,cn:f.cn||0,cd:f.cdmg||0});
- return{r:ONL.rid,R:{ph:R_.ph,t:Math.round(R_.t),time:Math.round(R_.time),n:R_.n,w:R_.w,msg:R_.msg||'',win:R_.win},u:(ULT||rushNow())?1:0,a:F(P1),b:F(BOT)}}
+ return{r:ONL.rid,R:{ph:R_.ph,t:Math.round(R_.t),time:Math.round(R_.time),n:R_.n,w:R_.w,msg:R_.msg||'',win:R_.win},u:(ULT||rushNow())?1:0,a:F(P1),b:F(BOT),uf:ULT?(ULT.f===P1?0:1):-1}}
 function snapApply(s){if(!s||!s.R||mode!='play'||ONL.host)return;
  if(ONL.rid==null)ONL.rid=s.r;else if(s.r!==ONL.rid){ONL.rid=s.r;round()}
  const R=s.R;R_.n=R.n;R_.w=R.w;R_.win=R.win;R_.msg=R.msg;R_.time=R.time;
  if(R.ph!==R_.ph){R_.ph=R.ph;R_.t=R.t;if(R.ph=='ko'&&R.msg=='K.O.'){try{say('downcomment',1);crowd(1)}catch(e){}}
   if(R.ph=='end'){$('rematch').textContent='Rematch';$('end').classList.remove('hide')}}
  else if(R.ph!='fight')R_.t=R.t;
+ if(s.u&&s.uf>=0&&!ULT)forceUlt(s.uf?BOT:P1,1); // the host is playing a signature and we missed it: start it now
  const busy=s.u||ULT||rushNow(),me=ONL.me();
  for(const [f,q] of [[P1,s.a],[BOT,s.b]]){if(!q)continue;
   f.hp=q.hp;f.lag=q.lag;f.meter=q.m;f.cn=q.cn;f.cdmg=q.cd;
   if(busy)continue;
-  const hit=(q.sa&&q.sa!='crit'&&q.sa!='skid')||q.st>0,mine=f===me,local=f.state||f.stun>0;
-  // when this device is already playing the hit itself, leave it alone so its own ground cracks, dust and impact frames play.
-  // Only a hit this device clearly missed (3 snapshots in a row) is forced from the host's numbers.
-  if(hit&&!local){f.miss=(f.miss||0)+1;if(f.miss>=3){f.miss=0;
-    f.state=q.sa=='crit'||q.sa=='skid'?f.state:q.sa;f.stun=q.st;f.down=q.dn;f.dizzy=q.dz;f.safe=q.sf;f.heavy=q.hv;f.bounced=q.bn;
-    f.y=q.y;f.vy=q.vy;f.vx=q.vx;f.p.x=q.x;f.p.z=q.z;if(f.atk)f.atk=null;f.auto=[];continue}}
-  else f.miss=0;
-  const ex=q.x-f.p.x,ez=q.z-f.p.z,err=Math.hypot(ex,ez);
-  if(err>90){f.p.x=q.x;f.p.z=q.z}
-  else if(!local){const k=mine?(err>35?.25:0):.35;f.p.x+=ex*k;f.p.z+=ez*k}}}
+  const hit=(q.sa&&q.sa!='crit'&&q.sa!='skid')||q.st>0;
+  if(hit){ // the host says this fighter is being hit: follow it exactly
+   f.state=q.sa=='crit'||q.sa=='skid'?f.state:q.sa;f.stun=q.st;f.down=q.dn;f.dizzy=q.dz;f.safe=q.sf;f.heavy=q.hv;f.bounced=q.bn;
+   f.y=q.y;f.vy=q.vy;f.vx=q.vx;f.p.x=q.x;f.p.z=q.z;if(f.atk)f.atk=null;f.auto=[]}
+  else{const ex=q.x-f.p.x,ez=q.z-f.p.z,err=Math.hypot(ex,ez);
+   if(err>90){f.p.x=q.x;f.p.z=q.z}
+   else{const k=f===me?(err>35?.25:0):.35;f.p.x+=ex*k;f.p.z+=ez*k}}}}
 ONL.step=()=>{const t=performance.now(),k=keys,m=((k.d||k.arrowright)?1:0)|((k.a||k.arrowleft)?2:0)|((k.s||k.arrowdown)?4:0)|((k.w||k.arrowup)?8:0)|(k.shift?16:0)|(runTap?32:0);
  if(m!==maskLast||t-maskT>500){maskLast=m;maskT=t;send(['i',m])}
  if(ONL.host&&t-snapT>=50){snapT=t;send(['s',snapPack()])}};
@@ -99,6 +110,7 @@ function onData(d){beat=performance.now();if(!Array.isArray(d))return;const t=d[
  else if(t=='p'){if(typeof d[1]=='string'&&d[1].length<9)ONL.remote(d[1],+d[2]||0)}
  else if(t=='s'){snapApply(d[1])}
  else if(t=='c')onChunk(d);
+ else if(t=='u')forceUlt(ONL.op());
  else if(t=='go')goGuest(d[1]);
  else if(t=='rm'){if(!ONL.host&&ONL.on&&mode=='play'){match();ONL.rid=null}}
  else if(t=='rr'){if(ONL.host&&ONL.on&&mode=='play')ONL.again()}
@@ -108,7 +120,7 @@ function onData(d){beat=performance.now();if(!Array.isArray(d))return;const t=d[
  else if(t=='bye')lost('Your opponent left the game')}
 function startHb(){clearInterval(hbT);beat=performance.now();hbT=setInterval(()=>{send(['h']);send(['pg',Math.round(performance.now())]);if(performance.now()-beat>9000)lost('Connection lost')},2000)}
 // both devices come here once linked: pick a fighter on your own screen
-function begin(role){resetPicks();Object.assign(ONL,{on:1,host:role=='host'?1:0,rk:{},rRun:0,rid:null});PVP=1;CAMP.on=0;train=0;B.classList.add('online');B.classList.toggle('guest',role!='host');closeMp();openSelect(0)}
+function begin(role){hookUlt();resetPicks();Object.assign(ONL,{on:1,host:role=='host'?1:0,rk:{},rRun:0,rid:null});PVP=1;CAMP.on=0;train=0;B.classList.add('online');B.classList.toggle('guest',role!='host');closeMp();openSelect(0)}
 async function hostGame(){showView('mpHostV');
  if(ONL.on)return;
  closeNet();$('mpCode').textContent='\u2013\u2013\u2013\u2013\u2013';$('mpStat').textContent='Getting a code\u2026';
@@ -153,16 +165,14 @@ const BT=[['atk','ATTACK',{cx:C.x,cy:C.y,size:98},'#d4202b',c=>c.btn[0],0],
  ['k','STRIKE',arc(120,178,56),'#e2641f',c=>c.btn[1],1],['l','KICK',arc(120,150,56),'#d98a12',c=>c.btn[2],2],['u','LAUNCH \u25B2',arc(120,122,56),'#1597b8',c=>c.btn[3],3],['o','SLAM \u25BC',arc(120,94,56),'#7a3fd0',c=>c.btn[4],4],
  ['jump','JUMP',arc(120,66,56),'#2e9e4e',c=>c.jump],
  ['blk','BLOCK',arc(205,176,60),'#2f6bd8',c=>c.blk],['h','HEAVY',arc(205,150,58),'#c23a8a',c=>c.btn[5],5],['ult','ULT',arc(205,124,76),'',c=>c.btn[6]],['p','GRAB',arc(205,98,58),'#14998a',c=>c.btn[7],7]];
-const els={},LT={atk:'J',k:'K',l:'L',u:'U',o:'O',h:'H',ult:'I',p:'P'};
+const els={};
 // the pad is sized from the buttons themselves, so the outermost one sits at the edge and none goes past it
 const edge=k=>Math.min(...BT.map(b=>b[2][k]-b[2].size/2)),minX=edge('cx'),minY=edge('cy'),
  PW=Math.ceil(Math.max(...BT.map(b=>b[2].cx+b[2].size/2))-minX),PH=Math.ceil(Math.max(...BT.map(b=>b[2].cy+b[2].size/2))-minY);
 for(const [id,label,pos,col,key,idx] of BT){const b=H('button',{className:'sk '+(id=='atk'?'atk ':'')+(id=='ult'?'ult':''),type:'button'},sk);b.setAttribute('aria-label',label);
  Object.assign(b.style,{width:pos.size+'px',height:pos.size+'px',right:(pos.cx-pos.size/2-minX)+'px',bottom:(pos.cy-pos.size/2-minY)+'px',
   position:'absolute',left:'auto',top:'auto',margin:'0',padding:'0',minWidth:'0',minHeight:'0',boxSizing:'border-box',pointerEvents:'auto'});if(col)b.style.setProperty('--c',col);
- b.innerHTML='<b>'+label+'</b><small></small>';
- // the keyboard letter, so combos like J J L can be read straight off the buttons
- if(LT[id]){const t=H('i',{textContent:LT[id]},b);Object.assign(t.style,{position:'absolute',top:'3px',left:'6px',font:'bold 13px Anton, Impact, sans-serif',fontStyle:'normal',color:'#fff',textShadow:'0 1px 2px #000,0 0 3px #000',opacity:.95,pointerEvents:'none'})}els[id]=[b,idx];let k=null,pid=null;
+ b.innerHTML='<b>'+label+'</b><small></small>';els[id]=[b,idx];let k=null,pid=null;
  b.onpointerdown=e=>{e.preventDefault();if(pid!=null)return;pid=e.pointerId;try{b.setPointerCapture(pid)}catch(_){}k=key(ctx());b.classList.add('dn');down(k);if(navigator.vibrate)navigator.vibrate(8)};
  const rel=e=>{if(e.pointerId!==pid)return;pid=null;b.classList.remove('dn');if(k!=null)up(k);k=null};b.onpointerup=b.onpointercancel=b.onlostpointercapture=rel;b.oncontextmenu=e=>e.preventDefault()}
 // fit to the screen, show real move names for this fighter, fill the ULT ring
@@ -175,9 +185,6 @@ let capStyle='',coached=localStorage.getItem('bk-coach');
 function tick(){const play=B.classList.contains('play'),me=ONL.on?ONL.me():P1,want=play?me.style:'';
  if(want!==capStyle){capStyle=want;for(const id in els){const [b,i]=els[id];if(i==null)continue;const n=play?NAME[mv(me,i)]||'':'';b.querySelector('small').textContent=n.length>9?n.slice(0,8)+'.':n}}
  if(play){const u=els.ult[0],m=Math.max(0,Math.min(100,me.meter||0));u.style.setProperty('--m',m);u.classList.toggle('ready',m>=100);u.querySelector('small').textContent=m>=100?'READY':Math.floor(m)+'%'}
- // the follow-up jump after a launcher: give touch a longer window and light the JUMP button while it is on
- const AC=window.AirCombat;if(AC&&TOUCH&&!AC.wide){AC.wide=1;AC.CFG.chaseWin=1200}
- {const jb=els.jump[0],on=!!(play&&AC&&AC.chaseReady(me));if(jb._on!==on){jb._on=on;jb.classList.toggle('ready',on);jb.querySelector('small').textContent=on?'FOLLOW UP':''}}
  ping.style.display=ONL.on&&play?'block':'none';if(ONL.on&&play)ping.textContent='ping '+pingMs+' ms';
  if(TOUCH&&play&&!coached){coached=1;try{localStorage.setItem('bk-coach',1)}catch(e){}H('div',{className:'coach',innerHTML:'<b>LEFT THUMB</b> moves. Push far to run.<br><b>RIGHT THUMB</b>: the big button attacks, ring buttons are moves.<br>Launch \u25B2 then Slam \u25BC for combos. Grab beats Block.'},B).onanimationend=e=>e.target.remove()}
  requestAnimationFrame(tick)}tick();
