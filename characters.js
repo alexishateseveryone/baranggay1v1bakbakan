@@ -1,5 +1,5 @@
 // Fighter art, drawing editor, pose math, fighting styles, Fighter class, preset roster, how fighters are drawn
-const P={head:{w:80,h:80,n:'Head'},torso:{w:62,h:70,n:'Torso'},hand:{w:36,h:36,n:'Hand'},foot:{w:50,h:30,n:'Feet'}};
+const P={head:{w:80,h:80,n:'Head'},torso:{w:70,h:70,n:'Torso'},hand:{w:36,h:36,n:'Hand'},foot:{w:50,h:50,n:'Feet'}};
 const S=4,R=Math.PI/180,$=id=>document.getElementById(id),art={};
 const mk=k=>{const c=document.createElement('canvas');c.width=P[k].w*S;c.height=P[k].h*S;return c};
 // ---------- drawing: anime-style faces, hair and clothes, shared by the default fighter and the preset cast ----------
@@ -82,21 +82,21 @@ function paintFoot(q,o){q.lineJoin=q.lineCap='round';q.strokeStyle=INK;q.lineWid
  for(let i=0;i<3;i++){q.beginPath();q.moveTo(64+i*22,30+i*2);q.lineTo(76+i*22,46+i*2);q.stroke()}
  q.lineWidth=10;rr(8,84,186,28,12,o.trim);
  q.lineWidth=4;q.strokeStyle='rgba(27,16,53,.4)';for(let x=30;x<190;x+=26){q.beginPath();q.moveTo(x,92);q.lineTo(x,108);q.stroke()}}
+// the torso and feet drawings were designed for non-square canvases: paint at that size, then centre
+const NATIVE={torso:[248,280],foot:[200,120]},FOOT_LIFT=15;
+const fitPart=(q,im,c)=>q.drawImage(im,(c.width-im.width)/2,(c.height-im.height)/2);
+function paintPart(k,c,o){const n=document.createElement('canvas');[n.width,n.height]=NATIVE[k]||[c.width,c.height];const q=n.getContext('2d');
+ if(k=='head')paintHead(q,o);if(k=='torso')paintTorso(q,o,n);if(k=='hand')paintHand(q,o);if(k=='foot')paintFoot(q,o);fitPart(c.getContext('2d'),n,c)}
 function defArt(k,c){const q=c.getContext('2d'),W=c.width,H=c.height;q.clearRect(0,0,W,H);
  if(ASSETS.default&&ASSETS.default[k]){q.drawImage(ASSETS.default[k],0,0);return}
- if(k=='head')paintHead(q,DEF);if(k=='torso')paintTorso(q,DEF,c);if(k=='hand')paintHand(q,DEF);if(k=='foot')paintFoot(q,DEF);
+ if(P[k])paintPart(k,c,DEF);
  if(k=='arm'||k=='leg'){q.fillStyle=k=='arm'?'#ffb36b':'#5b3fd1';q.fillRect(0,0,W,H);q.fillStyle=INK;q.fillRect(0,0,8,H);q.fillRect(W-8,0,8,H)}}
 for(const k in P){art[k]=mk(k);defArt(k,art[k])}
 // ---------- editor ----------
-let dirty=0,cur='head',tool='pen',drawing=0,last,undo=[];const wrap=$('wrap');
-function pick(k){cur=k;[...$('parts').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));wrap.querySelector('canvas')?.remove();wrap.append(art[k]);const l=P[k].l;$('piv').style.top=l?'0':'50%';$('piv').style.marginTop=l?'0':'-7px';
- $('hint').textContent=l?'Red dot is the joint. Draw the limb hanging down from it; it stretches to fit. Back limbs reuse this art.':'Draw this part centered on the red dot, facing right. Back hand and foot reuse this art.'}
+let dirty=0,cur='head',undo=[],redo=[];const wrap=$('wrap');
+function pick(k){cur=k;[...$('parts').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));wrap.querySelector('canvas')?.remove();wrap.append(art[k]);
+ $('hint').textContent='Draw this part centered on the red dot, facing right.'+(k=='hand'||k=='foot'?' The back one reuses this art.':'')}
 for(const k in P){const b=document.createElement('button');b.textContent=P[k].n;b.dataset.k=k;b.onclick=()=>pick(k);$('parts').append(b)}
-const pt=e=>{const c=art[cur],r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
-const snap=()=>{const c=art[cur];undo.push([cur,c.getContext('2d').getImageData(0,0,c.width,c.height)]);if(undo.length>30)undo.shift()};
-function stroke(a,b){const g=art[cur].getContext('2d');g.globalCompositeOperation=tool=='erase'?'destination-out':'source-over';g.strokeStyle=$('col').value;g.lineWidth=+$('sz').value;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.globalCompositeOperation='source-over'}
-wrap.addEventListener('pointerdown',e=>{if(e.target!==art[cur])return;drawing=1;wrap.setPointerCapture(e.pointerId);snap();dirty=1;wrap.classList.remove('done');last=pt(e);stroke(last,last)});
-wrap.addEventListener('pointermove',e=>{if(!drawing)return;const q=pt(e);stroke(last,q);last=q});
 const out={tc:{}};let OL=1,HQ=0;
 function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width/2;c.height=a.height/2;const x=c.getContext('2d');if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
 // ---------- procedural shading: works on any part, default art, preset cast or hand-drawn, because it only reads the alpha shape ----------
@@ -120,13 +120,6 @@ function bakeOutline(a,c,ol,sh=SH){const t=document.createElement('canvas'),p=12
 function outline(k){for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
 pick('head');outAll();
-addEventListener('pointerup',()=>{if(drawing){drawing=0;outline(cur)}});
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x==b))});
-$('undoB').onclick=()=>{dirty=1;const u=undo.pop();if(u)art[u[0]].getContext('2d').putImageData(u[1],0,0);outline(u[0])};
-$('clr').onclick=()=>{dirty=1;snap();const c=art[cur];c.getContext('2d').clearRect(0,0,c.width,c.height);outline(cur)};
-$('rst').onclick=()=>{dirty=1;snap();defArt(cur,art[cur]);outline(cur)};
-$('ol').onclick=()=>{dirty=1;OL=!OL;$('ol').textContent='Outline: '+(OL?'on':'off');$('ol').classList.toggle('on',!!OL);outAll()};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{snap();dirty=1;const c=art[cur],g=c.getContext('2d'),s=Math.min(c.width/im.width,c.height/im.height);g.clearRect(0,0,c.width,c.height);g.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);URL.revokeObjectURL(im.src);outline(cur)};im.src=URL.createObjectURL(f);e.target.value=''};
 const rot=(x,y,d)=>{const c=Math.cos(d*R),s=Math.sin(d*R);return[x*c-y*s,x*s+y*c]};
 const KEYS=['bx','by','tr','ts','fl','hx','hy','hr','h1x','h1y','h1r','h2x','h2y','h2r','f1x','f1y','f1r','f2x','f2y','f2r','rz','ly'];
 const full=p=>{const o={};KEYS.forEach(k=>o[k]=p[k]??(k=='ts'||k=='fl'?1:0));return o};
@@ -184,7 +177,7 @@ class Fighter{constructor(dir,bot){Object.assign(this,{bot,style:'brawler',set:o
   const T=resolve(this.pose());if(this.land>0){this.land-=dt;T.ty+=16;T.hy+=22;T.ts=.78}spring(this,T,s)}}
 let SET=out,BIG=null;
 function part(n,x,y,r,dark,sx=1,va=0,k=1){const w=P[n].w*k,h=P[n].h*k;g.save();g.translate(x,y);g.rotate(va);g.scale(sx,1/sx);g.rotate(r*R-va);g.drawImage(tint(n,(dark?'brightness(0.68) ':'')+TINT,SET),-w/2-3,-h/2-3,w+6,h+6);g.restore()}
-function limb(j,n,dark){const vx=V[j+'x'],vy=V[j+'y'],sp=Math.hypot(vx,vy);part(n,X[j+'x'],X[j+'y']-(n=='foot'?P.foot.h/2:0),X[j+'r'],dark,1+Math.min(.45,sp/2600),Math.atan2(vy,vx),BIG&&BIG.j==j?BIG.k:1)}
+function limb(j,n,dark){const vx=V[j+'x'],vy=V[j+'y'],sp=Math.hypot(vx,vy);part(n,X[j+'x'],X[j+'y']-(n=='foot'?FOOT_LIFT:0),X[j+'r'],dark,1+Math.min(.45,sp/2600),Math.atan2(vy,vx),BIG&&BIG.j==j?BIG.k:1)}
 function arm(i,dark){limb('h'+i,'hand',dark)}
 function leg(i,dark){limb('f'+i,'foot',dark)}
 function stick(i){g.save();g.translate(X['h'+i+'x'],X['h'+i+'y']);g.rotate((X['h'+i+'r']-35)*R);g.lineCap='round';for(const [w,c] of [[13,'#14082a'],[8,'#c8873a']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(-8,6);g.lineTo(66,-20);g.stroke()}g.restore()}
@@ -219,16 +212,15 @@ const eyeFor=n=>EYES[[...n].reduce((s,ch)=>s+ch.charCodeAt(0),0)%EYES.length];
 function castSet([name,style,skin,shirt,trim,glove,shoe,hair,top]){const set={tc:{}},o={skin,shirt,trim,glove,shoe,hair,top,eye:eyeFor(name)};
  const A=ASSETS[style];
  for(const k in P){if(A&&A[k]){set[k]=bakeOutline(A[k],document.createElement('canvas'),A.cfg.outline!==false,A.cfg.shade!==false&&SH);continue}
-  const c=mk(k),q=c.getContext('2d');
-  if(k=='head')paintHead(q,o);if(k=='torso')paintTorso(q,o,c);if(k=='hand')paintHand(q,o);if(k=='foot')paintFoot(q,o);
+  const c=mk(k);paintPart(k,c,o);
   set[k]=bakeOutline(c,document.createElement('canvas'),1)}return set}
 // head and shoulders, for the roster tiles
-function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.drawImage(set.torso,14,84,88,98);q.drawImage(set.head,2,4,116,116);try{return c.toDataURL()}catch(e){return''}}
+function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.drawImage(set.torso,9,84,98,98);q.drawImage(set.head,2,4,116,116);try{return c.toDataURL()}catch(e){return''}}
 let castCache=null;
 const castList=()=>castCache||(castCache=CAST.map(a=>{const set=castSet(a);return{name:a[0],style:a[1],set,img:face(set,a[1])}}));
 const imgFrom=src=>new Promise(done=>{const im=new Image();im.onload=()=>done(im);im.onerror=()=>done(null);im.src=src});
 async function heroEntry(h){const set={tc:{}},style=ST[h.style]?h.style:'brawler';
- for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)c.getContext('2d').drawImage(im,0,0);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),h.outline!==0)}
+ for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)fitPart(c.getContext('2d'),im,c);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),1)}
  return{name:h.name||'Unnamed',style,set,img:face(set,style)}}
 // ---------- your own PNG art ----------
 // assets/characters/<style>/  head.png  eyes.png  hair.png  hair_back.png (optional)  torso.png  hand.png  feet.png  config.json (optional)

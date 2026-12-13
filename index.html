@@ -26,15 +26,15 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <main id="cc"><canvas id="labbg" aria-hidden="true"></canvas>
 <section class="mid"><canvas id="st"></canvas><div hidden><div id="atks"></div><div id="combos"></div><div id="moves"></div></div></section>
 <div id="plate"><b id="plName"></b><span id="plStyle"></span></div>
-<aside id="labp"><div class="labhead"><div><h1>FIGHTER LAB</h1><div id="slotno">Slot 1</div></div><button id="back">Menu</button></div>
-<input id="nm" placeholder="Fighter name" maxlength="16" aria-label="Fighter name">
-<div class="tabs" id="parts" role="tablist"></div>
-<div id="tabLook" class="tabbody"><div class="edwrap" id="wrap"><span class="piv" id="piv"></span></div><p class="hint" id="hint"></p>
-<div class="row" id="sws"><input type="color" id="col" value="#1b1035" aria-label="Color"></div>
-<div class="row"><button data-tool="pen" class="on">Pen</button><button data-tool="erase">Eraser</button><input type="range" id="sz" min="2" max="60" value="12" aria-label="Brush size"></div>
-<div class="row"><button id="ol" class="on">Outline: on</button><button id="undoB">Undo</button><button id="clr">Clear</button><button id="rst">Default</button><label class="btn">Import PNG<input type="file" id="file" accept="image/*" hidden></label></div></div>
+<div class="tabs" id="parts" role="tablist"></div><svg id="leads" aria-hidden="true"></svg>
+<aside id="labp"><div class="labhead hide"><h1>FIGHTER LAB</h1><div id="slotno">Slot 1</div></div>
+<div class="labscroll">
+<div id="tabLook" class="tabbody"><canvas id="pv" width="360" height="360" title="Edit this part"></canvas>
+<div class="partact"><button id="pEdit" class="pri">Edit</button><button id="pImport">Import PNG</button></div></div>
 <div id="tabStyle" class="tabbody hide"><div id="styles" role="listbox" aria-label="Fighting style"></div><div id="sdet"></div></div>
-<div class="labfoot"><button id="myh">Saves</button><button id="sv">Save</button><button id="svn">Save new</button><button id="go" class="pri">Fight!</button></div></aside></main>
+</div>
+<div class="labgo" hidden><button id="go" class="pri">Fight!</button></div></aside>
+<div id="labdock"><button id="back">&#9664; Back</button><button id="sv" class="pri">Save</button><input id="nm" placeholder="Fighter name" maxlength="16" aria-label="Fighter name"><button id="svn" class="hide">Save new</button><button id="myh" class="hide">Saves</button></div></main>
 <div id="title" class="screen"><div id="tmenu"><div class="logo"><div><div><h1>BARANGAY 1V1<br>BAKBAKAN STREET!</h1></div></div></div><div class="ribbon">KALYE FIGHT NIGHT</div>
 <nav class="menu"><button id="goPlay" class="pri">Campaign</button><button id="goVs">Versus AI</button><button id="goMulti">Multiplayer</button><button id="goTrain">Training</button><button id="goWatch">Watch</button><button id="goCustom">Custom</button></nav>
 <div class="opts"><div hidden><button id="stg"></button><button id="gfx">Graphics: low</button><button id="fs">Full screen</button></div><button id="inst" class="hide">Install app</button></div></div></div>
@@ -44,17 +44,41 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <div id="mpHostV" class="mpv hide"><p>Tell your friend this code</p><div id="mpCode" class="code">&#8211;&#8211;&#8211;&#8211;&#8211;</div><p id="mpStat"></p><div class="row2"><button id="mpCopy">Copy code</button></div></div>
 <div id="mpJoinV" class="mpv hide"><label for="mpIn">Your friend&#8217;s code</label><input id="mpIn" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="AJ233" inputmode="text"><p id="mpJStat"></p><button id="mpGo" class="pri">Connect</button></div>
 <div class="row2"><button id="mpBack" class="hide">Back</button><button id="mpClose">Close</button></div></div></div>
+<div id="paint" class="screen hide" role="dialog" aria-label="Sprite editor">
+<div class="ptop"><div id="ptabs"></div><div class="pact"><button id="undoB">Undo</button><button id="redoB">Redo</button><button id="pDone" class="pri">Done</button></div></div>
+<div class="pmain">
+<div id="ptools"><button data-tool="pen" class="on">Pen</button><button data-tool="erase">Eraser</button><button data-tool="fill">Fill</button><button data-tool="pick">Picker</button><button data-tool="line">Line</button><button data-tool="box">Box</button><button data-tool="oval">Circle</button><button id="clr">Clear</button><button id="rst">Default</button><button id="pImport2">Import PNG</button></div>
+<div id="easel"><div class="edwrap" id="wrap"><span class="piv" id="piv"></span></div></div>
+<div id="pside"><div id="sws"><input type="color" id="col" value="#1b1035" aria-label="Color"></div><label>Size <input type="range" id="sz" min="2" max="60" value="12" aria-label="Brush size"></label><p class="hint" id="hint"></p></div>
+</div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="crop" class="screen hide" role="dialog" aria-label="Import picture">
+<h2>Crop your picture</h2>
+<div class="cpanes"><figure><canvas id="cSrc"></canvas><figcaption>Drag to crop and it zooms in. Tap a leftover color to remove it.</figcaption></figure></div>
+<div class="copts turn"><button data-turn="left">&#8634; Rotate left</button><button data-turn="right">&#8635; Rotate right</button><button data-turn="flipx">&#8596; Flip sideways</button><button data-turn="flipy">&#8597; Flip upside down</button></div>
+<div class="copts"><label><input type="checkbox" id="cBg" checked> Remove background</label><label>Strength <input type="range" id="cTol" min="0" max="100" value="35"></label><button id="cReset">Reset</button></div>
+<div class="copts"><button id="cCancel">Cancel</button><button id="cUse" class="pri">Use picture</button></div></div>
 <div id="rot">Rotate your phone sideways to play</div>
 <div id="sel" class="screen hide"><h2 id="selhead">Select your fighter</h2>
 <div class="vsrow"><div class="side"><span class="tag">1P</span><div class="who"><b id="n1"></b><span id="i1"></span></div></div><div class="mark">VS</div><div class="side r"><span class="tag" id="tag2">CPU</span><div class="who"><b id="n2"></b><span id="i2"></span></div></div></div>
+<div id="pages" role="tablist" aria-label="Fighter pages"></div>
 <div class="strip"><button id="prev" aria-label="Previous fighter">&#9664;</button><div id="roster" role="listbox" aria-label="Fighters"></div><button id="next" aria-label="Next fighter">&#9654;</button></div>
 <div class="opts"><button id="selBack">Back</button><button id="stg2"></button><button id="selOk" class="pri">OK</button></div></div>
 <div id="vs" class="screen hide"><div><canvas id="vc1" width="360" height="360"></canvas><b id="vn1"></b></div><span class="mark">VS</span><div><canvas id="vc2" width="360" height="360"></canvas><b id="vn2"></b></div></div>
 <div id="end" class="hide"><button id="rematch" class="pri">Rematch</button><button id="endSel">Character select</button><button id="endMenu">Main menu</button></div>
 <div id="pause" class="screen hide"><div class="page"><h2 id="pt">Paused</h2><button id="resume" class="main pri" style="--o:1;--i:0">Resume</button><button id="again" class="main" style="--o:2;--i:1">Restart</button><button id="pSel" class="main" style="--o:3;--i:2">Character select</button><button id="optB" class="main" style="--o:4;--i:3">Options</button><button id="snd" style="--i:0">Sound: on</button><button id="gfx2" style="--i:2">Graphics: low</button><button id="optBk" style="--o:20;--i:4">Back</button><button id="quit" class="main" style="--o:5;--i:4">Main menu</button></div>
 <div id="ctl"><h2>Controls</h2><div id="list"></div></div></div>
-<div id="hall" class="screen hide" role="dialog" aria-label="Custom fighters"><div class="page"><h2>Custom fighters</h2><p id="count"></p>
-<div class="bar"><strong id="picked"></strong><button id="hUse" class="pri">Choose</button><button id="hEdit">Edit</button><button id="hFight">Fight!</button><button id="hNew" class="pri">Create here</button><button id="hDel">Delete</button><button id="hClose">Close</button></div>
+<div id="leave" class="screen hide" role="dialog" aria-modal="true" aria-labelledby="lvHead"><div class="page"><h2 id="lvHead">Not saved yet!</h2><p>Your changes to this fighter will be lost.</p>
+<nav class="menu"><button id="lvSave" class="pri">Save and go back</button><button id="lvDrop">Go back without saving</button><button id="lvStay">Keep editing</button></nav></div></div>
+<div id="addBox" class="screen hide" role="dialog" aria-modal="true" aria-labelledby="addHead"><div class="page"><h2 id="addHead">Add fighter</h2>
+<nav class="menu"><button id="addNew" class="pri">Create new fighter</button><button id="addFile">Import .fighter file</button><button id="addNo">Cancel</button></nav></div></div>
+<input type="file" id="fighterIn" accept=".fighter,application/zip,application/octet-stream" hidden>
+<div id="hall" class="screen hide" role="dialog" aria-label="Custom fighters"><div class="page">
+<div class="htop"><div class="htitle"><h2>Custom fighters</h2><p id="count"></p></div>
+<div class="bar"><button id="hNew" class="pri">+ Add fighter</button><button id="hEdit">Edit</button><button id="hExport">Export</button><button id="hDel">Delete</button><button id="hClose" aria-label="Close">&#10005;</button></div></div>
+<div class="hstage"><div class="hinfo"><strong id="picked"></strong><div id="hstats"></div></div>
+<div class="hpod"><canvas id="hcan" width="360" height="360" aria-hidden="true"></canvas><span id="hempty">?</span></div></div>
+<div id="htabs" role="tablist" aria-label="Slot pages"></div>
 <div id="slots"></div></div></div>
 <button id="pbtn">Pause</button><div id="pad"><div id="padm"></div><div id="pada"></div></div>
 <div id="toast" style="position:fixed;z-index:9;left:50%;top:14px;translate:-50% 0;background:#ffd400;color:#14100a;border:3px solid #000;padding:6px 14px;opacity:0;pointer-events:none"></div>
@@ -66,6 +90,8 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <script src="stages.js"></script>
 <script src="ui.js"></script>
 <script src="lab.js"></script>
+<script src="paint.js"></script>
+<script src="fighterfile.js"></script>
 <script src="maingame.js"></script>
 <script src="sfx.js"></script>
 <script src="mobile.js"></script>
