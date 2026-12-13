@@ -149,7 +149,7 @@ function logic(dt){
   if(train){for(const f of [P1,BOT]){if(f.stun<=0&&!f.opp.atk)f.hp=100;f.meter=100}}else R_.time-=dt;
   if(!train&&(P1.hp<=0||BOT.hp<=0||R_.time<=0)){const win=P1.hp>=BOT.hp?0:1;R_.w[win]++;R_.msg=R_.time<=0?'TIME UP':'K.O.';R_.ph='ko';R_.t=2200;R_.win=win;if(R_.msg=='K.O.'){say('downcomment',1);crowd(1)}}}
  else{P1.iv=[0,0];if(PVP){BOT.iv=[0,0];BOT.blk=0}P1.blk=BOT.mv=BOT.ss=0;R_.t-=dt;if(R_.ph=='ko'&&R_.t<=0){if(R_.w[R_.win]>1){R_.ph='end';$('rematch').textContent=!CAMP.on?'Rematch':R_.win?'Retry':CAMP.lvl<LADDER.length-1?'Next fight':'Play again';$('end').classList.remove('hide')}else{R_.n++;round()}}
-  else if(WATCH&&R_.ph=='end'){$('end').classList.add('hide');if(R_.t<=-4000){randomBots();match()}}}
+  else if(WATCH&&R_.ph=='end'){$('end').classList.add('hide');if(R_.t<=-4000){nextWatch();match()}}}
  areaStep(P1,dt,BOT);areaStep(BOT,dt,P1);for(const f of [P1,BOT]){const floored=f.state=='down'||f.state=='skid';if(floored&&!f.wasDown)crowd();f.wasDown=floored}}
 
 // ---------- title screen: a live CPU-vs-CPU fight behind the menu ----------
@@ -158,7 +158,7 @@ function randomBots(){const a=CAST[Math.random()*CAST.length|0];let b;do b=CAST[
  const sa=castSet(a),sb=castSet(b);Object.assign(P1,{style:a[1],set:sa,name:a[0],alt:0});Object.assign(BOT,{style:b[1],set:sb,name:b[0],alt:0})}
 // Watch mode: full best-of-three matches between two random CPU fighters, one after another
 document.head.append(Object.assign(document.createElement('style'),{textContent:'body.watch #pad,body.watch .skills,body.watch .stickzone,body.watch .joy,body.watch .coach{display:none!important}'}));
-$('goWatch').onclick=()=>{PVP=0;train=0;WATCH=1;document.activeElement.blur();randomBots();setMode('play')};
+$('goWatch').onclick=()=>{PVP=0;CAMP.on=0;openSelect(0,0,1)};
 function demoStart(){PVP=0;train=0;randomBots();
  round();Object.assign(R_,{ph:'fight',t:0,time:45000,n:1,w:[0,0]});P1.iv=BOT.iv=null;P1.p.x=-170;BOT.p.x=170;demoCd=5000;demoUlt=0;demoT=0;demoLast=performance.now()}
 function demoLogic(dt){P1.iv=BOT.iv=null;
@@ -221,7 +221,7 @@ const ULTBTN=[...$('pada').children].find(b=>b.textContent=='ULT');
 document.head.append(Object.assign(document.createElement('style'),{textContent:'#pad button,#pbtn{background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 48%,rgba(0,0,0,.28));text-shadow:0 2px 3px #000}#pad button:not(.ready),#pbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.55)}#pad button.ready{background-image:linear-gradient(0deg,#d81e05,#ff8a10 55%,#ffe27a);color:#fff;animation:ultfire .28s ease-in-out infinite alternate}@keyframes ultfire{from{box-shadow:0 -3px 9px 2px #ffb020,0 -9px 18px 3px #ff4a08}to{box-shadow:0 -6px 14px 4px #ffd45a,0 -15px 28px 6px #e81e05}}'}));
 const full_=()=>{try{const p=document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
 $('fs').onclick=full_;
-$('goPlay').onclick=()=>{PVP=0;CAMP.on=1;openSelect(0)};$('goCustom').onclick=()=>openHall();$('goTrain').onclick=()=>{PVP=0;openSelect(1)};$('go').onclick=()=>{PVP=0;openSelect(0,1)};$('back').onclick=$('quit').onclick=$('endMenu').onclick=()=>setMode('title');
+$('goPlay').onclick=()=>{PVP=0;CAMP.on=1;openSelect(0)};$('goVs').onclick=()=>{PVP=0;CAMP.on=0;openSelect(0,0,0)};$('goCustom').onclick=()=>openHall();$('goTrain').onclick=()=>{PVP=0;openSelect(1)};$('go').onclick=()=>{PVP=0;openSelect(0,1)};$('back').onclick=$('quit').onclick=$('endMenu').onclick=()=>setMode('title');
 $('selOk').onclick=confirmPick;$('selBack').onclick=backPick;$('pSel').onclick=$('endSel').onclick=()=>openSelect(train);$('rematch').onclick=()=>{campAgain();document.activeElement.blur()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('roster').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}},{passive:false});
 $('pbtn').onclick=()=>{pause(1);$('pbtn').blur()};$('resume').onclick=()=>{pause(0);document.activeElement.blur()};$('again').onclick=()=>{pause(0);match();document.activeElement.blur()};

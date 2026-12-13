@@ -36,7 +36,7 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <div id="tabStyle" class="tabbody hide"><div id="styles" role="listbox" aria-label="Fighting style"></div><div id="sdet"></div></div>
 <div class="labfoot"><button id="myh">Saves</button><button id="sv">Save</button><button id="svn">Save new</button><button id="go" class="pri">Fight!</button></div></aside></main>
 <div id="title" class="screen"><div id="tmenu"><div class="logo"><div><div><h1>BARANGAY 1V1<br>BAKBAKAN STREET!</h1></div></div></div><div class="ribbon">KALYE FIGHT NIGHT</div>
-<nav class="menu"><button id="goPlay" class="pri">Campaign</button><button id="goMulti">Multiplayer</button><button id="goTrain">Training</button><button id="goWatch">Watch</button><button id="goCustom">Custom</button></nav>
+<nav class="menu"><button id="goPlay" class="pri">Campaign</button><button id="goVs">Versus AI</button><button id="goMulti">Multiplayer</button><button id="goTrain">Training</button><button id="goWatch">Watch</button><button id="goCustom">Custom</button></nav>
 <div class="opts"><div hidden><button id="stg"></button><button id="gfx">Graphics: low</button><button id="fs">Full screen</button></div><button id="inst" class="hide">Install app</button></div></div></div>
 <div id="mp" class="screen hide" role="dialog" aria-label="Multiplayer"><div class="page"><h2 id="mpHead">Multiplayer</h2>
 <div id="mpHome" class="mpv"><button id="mpKb" class="mpc"><b>Keyboard</b><span>Two players on one PC</span><small id="mpKbNote"></small></button><button id="mpP2P" class="mpc"><b>Peer to peer</b><span>Link two devices with a short code</span></button></div>
@@ -72,5 +72,5 @@ setTimeout(()=>need.forEach(__boot),20000)})()</script>
 <script>__boot('code')</script>
 <script>(()=>{const P=document.getElementById('pause'),T=document.getElementById('pt');
 document.getElementById('optB').onclick=()=>{P.classList.add('opt');T.textContent='Options'};document.getElementById('optBk').onclick=()=>{P.classList.remove('opt');T.textContent='Paused'};
-new MutationObserver(()=>{if(P.classList.contains('hide')){P.classList.remove('opt');T.textContent='Paused'}}).observe(P,{attributes:true,attributeFilter:['class']})})()</script>
+new MutationObserver(()=>{if(P.classList.contains('hide')&&P.classList.contains('opt')){P.classList.remove('opt');T.textContent='Paused'}}).observe(P,{attributes:true,attributeFilter:['class']})})()</script>
 </body></html>

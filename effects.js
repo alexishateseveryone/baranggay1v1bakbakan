@@ -293,16 +293,16 @@ const FINISH={
     streak(P,Q,4.5*u,col,f);streak(P,Q,1.5*u,'#fff4d8',f*f);if(f<.55&&seeded(i+(t*40|0)*3)>.8){glowAt(P[0],P[1],9*u,9*u,'#ffe9a8',1)}}norm()});
   g.restore()},
  // stadium entrance: smoky spotlights, spark fountains and camera flashes
- cocky(k,e,t){const u=e.u,fade=fadeOut(k,.65);g.save();g.globalAlpha=.45*fade;g.fillStyle='#05000c';g.fillRect(-40,-40,W+80,H+80);g.globalAlpha=1;add();
+ cocky(k,e,t){const u=e.u,fade=fadeOut(k,.65);g.save();g.globalAlpha=.45*fade;g.fillStyle='#05000c';g.fillRect(-2*W,-2*H,5*W,5*H);g.globalAlpha=1;add();
   for(const [dx,col,ph] of [[-190,'#ff3e8a',0],[0,'#fff0d0',2],[190,'#39c6ff',4]]){const tx=e.x+dx*.3*u+Math.sin(t*4+ph)*60*u,sx=e.x+dx*2*u,w=75*u;for(const [wk,al] of [[1.5,.1],[1,.16],[.5,.2]]){const gr=g.createLinearGradient(sx,-30,tx,e.gy);gr.addColorStop(0,col+'ff');gr.addColorStop(1,col+'55');g.fillStyle=gr;g.globalAlpha=al*fade;g.beginPath();g.moveTo(sx-6,-30);g.lineTo(tx-w*wk,e.gy);g.lineTo(tx+w*wk,e.gy);g.lineTo(sx+6,-30);g.fill()}g.globalAlpha=1;glowAt(tx,e.gy,w*2,w*.45,col,fade*.8);glowAt(sx,0,50,50,col,fade)}
   for(const side of [-1,1]){const x=e.x+side*170*u;glowAt(x,e.gy,70*u,30*u,'#ffc860',fade);for(let i=0;i<110;i++){const s=(t+seeded(i+side*3+5)*.55)%.55;if(t-s<0||t-s>1)continue;const [P,Q]=fly(x,e.gy,-1.57+(seeded(i+side)-.5)*.5,(420+seeded(i+1)*560)*u,1500*u,s,.03,1.4);if(P[1]>e.gy)continue;const f=1-s/.55;streak(P,Q,3*u,'#ffb340',f);streak(P,Q,1.2*u,'#fff6dc',f)}}
   for(let i=0;i<28;i++){const s=(t-seeded(i+70)*1.2)/.09;if(s<0||s>1)continue;const x=seeded(i+71)*W,y=H*(.12+seeded(i+72)*.45);glowAt(x,y,26,26,'#dfeaff',1-s);glint(x,y,30*(1-s),.2)}
   for(let i=0;i<60;i++){g.globalAlpha=.5*fade*Math.sin(t*6+i)**2;g.fillStyle='#fff2d0';g.beginPath();g.arc(e.x+(seeded(i+80)-.5)*560*u,(seeded(i+81)*e.gy+t*26)%e.gy,(1+seeded(i+82)*2)*u,0,TAU);g.fill()}g.restore()},
  // forked lightning with a return stroke, ground arcs and smoke
  taekwondo(k,e,t){const u=e.u,flick=t<.08?1:t<.13?.15:t<.24?1:t<.3?.3:clamp(1-(t-.3)/.55)*(.45+seeded(t*26|0)*.55),fr=t*22|0;
-  g.save();g.globalAlpha=.55*fadeOut(k,.5);g.fillStyle='#02061a';g.fillRect(-40,-40,W+80,H+80);g.globalAlpha=1;
+  g.save();g.globalAlpha=.55*fadeOut(k,.5);g.fillStyle='#02061a';g.fillRect(-2*W,-2*H,5*W,5*H);g.globalAlpha=1;
   smokeColumn(e.x,e.gy-10,u,t-.25,16,'#2a2a36',150,150,9);add();
-  if(flick>.02){const main=boltPath(e.x+(seeded(fr)-.5)*220*u,-40,e.x,e.gy,150*u,fr*7+1);bolt(main,1.25,u,flick);
+  if(flick>.02){const main=boltPath(e.x+(seeded(fr)-.5)*220*u,e.gy-700*u,e.x,e.gy,150*u,fr*7+1);bolt(main,1.25,u,flick);
    for(let i=0;i<6;i++){const p=main[10+i*8],side=i%2?1:-1;bolt(boltPath(p[0],p[1],p[0]+side*(60+seeded(i+fr)*170)*u,p[1]+(40+seeded(i+fr+3)*120)*u,70*u,fr+i*31),.45,u,flick*.8)}
    for(let i=0;i<7;i++){const a=i/7*TAU+seeded(i+fr),r=(90+seeded(i*3+fr)*170)*u;bolt(boltPath(e.x,e.gy,e.x+Math.cos(a)*r,e.gy+Math.sin(a)*r*.24,40*u,fr*3+i*17),.4,u,flick)}
    glowAt(e.x,e.gy,300*u,90*u,'#3f8cff',flick);glowAt(e.x,e.y,110*u,150*u,'#8fd0ff',flick*.8)}
@@ -350,9 +350,9 @@ const FINISH={
    smokeColumn(e.x,e.gy-10,u,s,14,SOIL[stage][0],170,260,21);debris(e.x,e.gy-8*u,e.gy,u,s,20,720,41);dustRing(e.x,e.gy,u,s,420,34);
    for(let i=0;i<3;i++)wave(e.x,e.gy,(s-i*.09)/.7,(420-i*60)*u,u,.26,'#ffe9c0');wave(e.x,e.y,s/.45,300*u,u)}},
  // one clean cut: the whole picture slips along the blade line, petals and smoke follow
- ninja(k,e,t){const u=e.u,an=-.55*e.d,c=Math.cos(an),s=Math.sin(an),L=Math.hypot(W,H),slip=t<.1?0:Math.sin(clamp((t-.1)/.75)*Math.PI)*26*u,T=g.getTransform();
-  if(slip>1){const snap=BLOOM_SNAP(),d=T.a*slip;for(const side of [-1,1]){g.save();g.beginPath();g.moveTo(e.x-c*L,e.y-s*L);g.lineTo(e.x+c*L,e.y+s*L);g.lineTo(e.x+c*L-s*L*side,e.y+s*L+c*L*side);g.lineTo(e.x-c*L-s*L*side,e.y-s*L+c*L*side);g.clip();g.setTransform(1,0,0,1,c*d*side,s*d*side);g.drawImage(snap,0,0);g.restore()}}
-  const fade=fadeOut(k,.6);g.save();g.globalAlpha=.55*fade*clamp(t*12);g.fillStyle='#08000c';g.fillRect(-40,-40,W+80,H+80);g.globalAlpha=1;
+ ninja(k,e,t){const u=e.u,an=-.55*e.d,c=Math.cos(an),s=Math.sin(an),L=460*u,slip=t<.1?0:Math.sin(clamp((t-.1)/.75)*Math.PI)*26*u,T=g.getTransform();
+  if(0){const snap=BLOOM_SNAP(),d=T.a*slip;for(const side of [-1,1]){g.save();g.beginPath();g.moveTo(e.x-c*L,e.y-s*L);g.lineTo(e.x+c*L,e.y+s*L);g.lineTo(e.x+c*L-s*L*side,e.y+s*L+c*L*side);g.lineTo(e.x-c*L-s*L*side,e.y-s*L+c*L*side);g.clip();g.setTransform(1,0,0,1,c*d*side,s*d*side);g.drawImage(snap,0,0);g.restore()}}
+  const fade=fadeOut(k,.6);g.save();g.globalAlpha=.55*fade*clamp(t*12);g.fillStyle='#08000c';g.fillRect(-2*W,-2*H,5*W,5*H);g.globalAlpha=1;
   add();glowAt(e.x,e.y,240*u,240*u,'#d4103a',fade*.55);const p=ease(clamp(t/.07)),len=L*p,th=(2+22*Math.exp(-t*9))*u,line=(w,col,a)=>{g.globalAlpha=clamp(a);g.fillStyle=col;g.beginPath();g.moveTo(e.x-c*len,e.y-s*len);g.lineTo(e.x-s*w,e.y+c*w);g.lineTo(e.x+c*len,e.y+s*len);g.lineTo(e.x+s*w,e.y-c*w);g.fill();g.globalAlpha=1};
   line(th*4,'#ff1a4a',.3*fade);line(th*1.8,'#ff8aa4',.6*fade);line(th*.7,'#ffffff',fade);
   sparkSpray(e.x,e.y,u,t-.08,{n:36,dir:an,cone:.5,v:1700,grav:500,col:'#ff5a78',seed:3});sparkSpray(e.x,e.y,u,t-.08,{n:36,dir:an+Math.PI,cone:.5,v:1700,grav:500,col:'#ff5a78',seed:53});norm();
@@ -467,7 +467,7 @@ function qiBeam(P){const c=PAL.qigong,{H:H0,L,a,u}=pGeo(P,'mid'),t=P.t,Tt=P.trav
 // ================= SOLAR: a sun gathered overhead, then thrown like a spear =================
 function sunCharge(P){const c=PAL.solar,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,hp=pHand(f,'mid'),r=(10+Math.pow(cu,1.3)*60)*u,x=hp[0],y=hp[1]-r*.75;
  shake=Math.max(shake,1+cu*4);g.save();add();
- g.globalAlpha=.42*cu;g.drawImage(glow(c[1]),x-r*.55,-40,r*1.1,Math.max(10,y+40));g.globalAlpha=1;
+ g.globalAlpha=.42*cu;g.drawImage(glow(c[1]),x-r*.55,y-600*u,r*1.1,600*u);g.globalAlpha=1;
  glowAt(S.x,S.gy,(80+150*cu)*u,(18+30*cu)*u,c[0],.7*cu+.1);
  g.save();g.translate(x,y);g.rotate(t*.55);
  for(let i=0;i<16;i++){const a=i/16*TAU,l=r*(1.6+.9*seeded(i)+.25*Math.sin(t*7+i*2)),w=.07;g.globalAlpha=(.3+.3*seeded(i+5))*cu*(i%2?.7:1);g.fillStyle=i%2?c[1]:c[2];
@@ -497,9 +497,9 @@ function sunSpear(P){const c=PAL.solar,{H:H0,L,a,u}=pGeo(P,'h2'),t=P.t,Tt=P.trav
 // ================= STORM: static gathers in the raised hand, a leader crosses the stage, then the stroke connects =================
 function stormCharge(P){const c=PAL.storm,f=P.f,S=f.scr,u=S.sc,cu=P.cu,t=P.t/1000,hp=pHand(f,'h2'),r=(5+Math.pow(cu,1.2)*30)*u,x=hp[0],y=hp[1]-18*u,fl=P.t/48|0;
  shake=Math.max(shake,1+cu*5);g.save();add();g.lineJoin='round';g.lineCap='round';
- if(seeded(fl*3+1)<.18+cu*.5){const sx=x+(seeded(fl)-.5)*180*u,Bt=boltPath(sx,-30,x,y,80*u,fl*17);
+ if(seeded(fl*3+1)<.18+cu*.5){const sx=x+(seeded(fl)-.5)*180*u,Bt=boltPath(sx,y-600*u,x,y,80*u,fl*17);
   for(const [w,col,al] of [[18,c[0],.3],[7,c[1],.7],[2.4,'#ffffff',1]]){g.strokeStyle=col;g.globalAlpha=al;g.lineWidth=w*u;strokePath(Bt)}
-  g.globalAlpha=.07+.08*cu;g.fillStyle='#cfc8ff';g.fillRect(0,0,W,H)}
+  }
  g.globalAlpha=1;
  for(let i=0;i<5;i++){const an=seeded(i+fl)*TAU,len=(60+seeded(i+9)*170)*u*cu,Bt=boltPath(S.x,S.gy-4*u,S.x+Math.cos(an)*len,S.gy-4*u+Math.sin(an)*len*.24,14*u,i*5+fl);
   g.strokeStyle=i%2?c[1]:'#ffffff';g.globalAlpha=.8;g.lineWidth=2*u;strokePath(Bt)}
@@ -653,10 +653,11 @@ function specialBurst(e,col){const u=e.u;
  for(let i=0;i<(HQ?70:45);i++){const a=Math.random()*TAU,v=(250+Math.pow(Math.random(),1.5)*1150)*u,ember=i%4==0;SPARKS.push({x:e.x,y:e.y,vx:Math.cos(a)*v*(ember?.3:1),vy:Math.sin(a)*v*(ember?.3:1)-(ember?220:120),age:0,life:ember?800+Math.random()*900:260+Math.random()*500,w:(1+Math.random()*3)*u,c:i%3?col:null,ember,gy:e.gy})}
  for(let i=0;i<6;i++){const a=i/6*TAU,v=(160+Math.random()*260)*u;PUFFS.push({x:e.x+Math.cos(a)*55*u,y:e.gy-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.18,r:(22+Math.random()*22)*u,age:0,life:700+Math.random()*600,a:Math.random()*6})}}
 function drawSpecial(real){const e=SFX;if(!e)return;const col=SPECIAL[e.style][1];
- if(!e.init){e.init=1;specialBurst(e,col);impactHit('finisher',e.x,e.y,col);shake=Math.max(shake,34);punch=Math.max(punch,.07);const v=ULT&&ULT.f.opp;if(v&&mode!='edit')smashGround(v.p.x,v.p.z,1.15)}
+ if(!e.init){e.init=1;specialBurst(e,col);if(!REAL.includes(e.style))impactHit('finisher',e.x,e.y,col);shake=Math.max(shake,34);punch=Math.max(punch,.07);const v=ULT&&ULT.f.opp;if(v&&mode!='edit')smashGround(v.p.x,v.p.z,1.15);const q=view(v.p.x,v.p.z);e.ref={x:v.p.x,z:v.p.z,sx:q.x,gy:q.gy,sc:q.sc}}
  // the move holds still while its impact frames play
  if(!IMP)e.t+=real;const k=e.t/SFXT;if(k>=1){SFX=null;return}
  const u=e.u,t=e.t/1000,fade=(1-k)*(1-k);
+ g.save();if(e.ref){const r=e.ref,q=view(r.x,r.z),m=q.sc/r.sc;g.translate(q.x,q.gy);g.scale(m,m);g.translate(-r.sx,-r.gy)}
  // coloured light spilling on the floor
  g.save();g.globalCompositeOperation='lighter';g.globalAlpha=fade*.5;g.drawImage(glow(col),e.x-340*u,e.gy-75*u,680*u,150*u);g.restore();
  g.save();FINISH[e.style](k,e,t);g.restore();
@@ -664,6 +665,7 @@ function drawSpecial(real){const e=SFX;if(!e)return;const col=SPECIAL[e.style][1
  g.save();g.globalCompositeOperation='lighter';
  const hot=Math.max(0,1-k*4),R=(56+ease(k)*90)*u;if(hot){const img=glow(col);g.globalAlpha=hot*.5;g.drawImage(img,e.x-R*2,e.y-R*2,R*4,R*4);g.drawImage(img,e.x-R*6,e.y-R*.12,R*12,R*.24)}
  g.restore();
+  g.restore();
  if(k<.5)bloom((1-k/.5)*(HQ?.13:.09))}
 // while the move runs, the user burns with fire in its theme colour
 function aura(f,n){f.auraT=FXT+Math.max(450,n*45)}
@@ -697,3 +699,36 @@ function windFx(now,real){const s=real/1000,t=(WIND.t+=s);WIND.g=Math.max(0,Math
 const motes=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),v:Math.random()}));
 function atmosphere(now){const leaf=stage=='lote'||stage=='kalye';motes.slice(0,HQ?45:12).forEach((m,i)=>{const x=((m.x+now*(.000008+m.v*.00002))%1)*W,y=((m.y+(leaf&&i<10?now*.00006:-now*.000012)*(.5+m.v))%1+1)%1*H;g.fillStyle=leaf&&i<10?'#7fae3f':`rgba(255,235,170,${.25+.35*Math.sin(now/500+i)**2})`;g.beginPath();g.ellipse(x,y,leaf&&i<10?6:1.5+m.v*2,leaf&&i<10?3:1.5+m.v*2,now/600+i,0,7);g.fill()});
  if(!HQ)return;const v=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,Math.max(W,H)*.7);v.addColorStop(0,'#0000');v.addColorStop(1,'rgba(20,5,40,.55)');g.fillStyle=v;g.fillRect(0,0,W,H)}
+// ---------- realistic finishers: light, smoke, sparks and rubble. t is seconds since impact ----------
+const REAL=['samurai','jiujitsu','jujutsu','streetball'];
+const rnd01=i=>{const v=Math.sin(i*127.1+9.7)*43758.5453;return v-Math.floor(v)};
+// hot sparks as motion-blur streaks: air drag, gravity, one floor bounce
+function fxSparks(e,t,n,col,speed,seed=0){const u=e.u;g.save();add();g.lineCap='round';for(let i=0;i<n;i++){const s=i+seed,life=.3+rnd01(s+2)*.9;if(t>life)continue;const a=rnd01(s)*TAU,v=(.25+rnd01(s+1)*rnd01(s+1))*speed*u,
+ at=q=>{const d=(1-Math.exp(-4*q))/4,y=e.y+Math.sin(a)*v*d+620*q*q*u;return[e.x+Math.cos(a)*v*d,y>e.gy?e.gy-(y-e.gy)*.35:y]},p=at(t),o=at(Math.max(0,t-.025)),al=1-t/life;
+ for(const [w,c,k] of [[5,col,.3],[1.3,'#fff4e0',1]]){g.strokeStyle=c;g.globalAlpha=al*k;g.lineWidth=w*u;g.beginPath();g.moveTo(...o);g.lineTo(...p);g.stroke()}}g.restore()}
+// soft layered smoke that billows outward, slows and lifts
+function fxSmoke(e,t,n,col,spread,rise,al=.3){const u=e.u;for(let i=0;i<n;i++){const d=(rnd01(i+11)-.5)*2,q=1-Math.exp(-t*3.2);puffAt(e.x+d*spread*u*q,e.gy-(10+rnd01(i+12)*rise*(q+t*.4))*u,(24+rnd01(i+13)*40+t*55)*u,col,al*clamp(t*14)*clamp(1-t/1.5),rnd01(i)*6+t*d,i&3,.8)}}
+// broken floor: irregular chunks with a lit top face, tumbling under gravity
+function fxRubble(e,t,n){const u=e.u;for(let i=0;i<n;i++){const vx=(rnd01(i+21)-.5)*820,vy=180+rnd01(i+22)*620,h=Math.max(0,vy*t-900*t*t),tt=Math.min(t,vy/900),r=(2+Math.pow(rnd01(i+23),3)*13)*u;g.save();g.translate(e.x+vx*tt*u,e.gy+(rnd01(i+24)-.5)*40*u-h*u);g.rotate(tt*(rnd01(i)*18-9));g.globalAlpha=clamp((1.5-t)*3);
+ for(const [c,m] of [['#1d1712',5],['#8a755e',3]]){g.fillStyle=c;g.beginPath();for(let j=0;j<m;j++){const a=j/m*TAU,R=r*(.6+rnd01(i*7+j)*.6)*(m==3?.8:1);g.lineTo(Math.cos(a)*R,Math.sin(a)*R-(m==3?r*.25:0))}g.fill()}g.restore()}}
+// flash, floor light and an air-distortion shock front
+function fxBlast(e,t,col,size){const u=e.u;if(t<.45)warp(e.x,e.y,(40+ease(t/.45)*size)*u,44*u*(1-t/.45),1.07,1);g.save();add();
+ glowAt(e.x,e.y,110*u,110*u,'#ffffff',clamp(1-t*7));glowAt(e.x,e.y,size*.8*u,size*.8*u,col,.8*clamp(1-t*2.6));glowAt(e.x,e.gy,size*u,size*.22*u,col,.7*clamp(1-t*1.4));g.restore()}
+FINISH.samurai=function(k,e,t){const u=e.u;fxSmoke(e,t,10,'#8d96a8',190,90,.18);fxBlast(e,t,'#9fc4ff',270);
+ // hairline steel cuts: each draws across in an instant, then thins away
+ g.save();add();for(let i=0;i<6;i++){const s=t-i*.055;if(s<=0||s>.5)continue;const a=rnd01(i)*3.14,L=(230+rnd01(i+9)*180)*u,x=e.x+(rnd01(i+1)-.5)*90*u,y=e.y+(rnd01(i+2)-.5)*120*u,c=Math.cos(a),q=Math.sin(a),h=clamp(s*22),f=1-s/.5;
+  for(const [w,col,al] of [[13,'#3f6fd0',.3],[4,'#b8d4ff',.8],[1.4,'#ffffff',1]]){g.fillStyle=col;g.globalAlpha=al*f;needle(x-c*L,y-q*L,x-c*L+c*L*2*h,y-q*L+q*L*2*h,w*u*f)}}g.restore();
+ fxSparks(e,t,70,'#8fb8ff',1500);fxSparks(e,t-.12,40,'#ffb060',900,300)};
+FINISH.jiujitsu=function(k,e,t){const f={...e,y:e.gy-14*e.u};fxSmoke(f,t,26,'#8f7a62',300,80,.42);fxBlast(f,t,'#ffd2a0',330);fxRubble(e,t,46);fxSmoke(f,t,9,'#c9b79c',120,190,.25);fxSparks(f,t,30,'#ffb060',800)};
+FINISH.jujutsu=function(k,e,t){const u=e.u,a=clamp(1.4-t*1.3),fr=t*30|0;fxSmoke(e,t,16,'#14060a',210,190,.5);fxBlast(e,t,'#d8001c',340);
+ if(t>.05&&t<.5)warp(e.x,e.y,(180-t*300)*u,30*u,.92,1);
+ g.save();g.lineCap=g.lineJoin='round';for(let i=0;i<11;i++){if(rnd01(i*3+fr)<.3)continue;const d=rnd01(i)*TAU,L=(90+rnd01(i+fr)*230)*u*clamp(t*10),P=boltPath(e.x,e.y,e.x+Math.cos(d)*L,e.y+Math.sin(d)*L,34*u,i*19+fr*7);
+  for(const [m,c,al,op] of [[11,'#ff0a2a',.18,'lighter'],[3.6,'#ff2440',.9,'lighter'],[1.5,'#000000',1,'source-over']]){g.globalCompositeOperation=op;g.strokeStyle=c;g.globalAlpha=a*al;g.lineWidth=m*u;strokePath(P)}}g.restore();
+ fxSparks(e,t,60,'#ff1438',1300);fxRubble(e,t,18)};
+FINISH.streetball=function(k,e,t){const f={...e,y:e.gy-24*e.u};fxSmoke(f,t,22,'#9a7a58',270,100,.36);fxBlast(f,t,'#ff7a14',320);fxRubble(e,t,30);
+ const u=e.u;g.save();add();for(let i=0;i<14;i++){const s=rnd01(i+40),h=clamp(t*7)*(120+s*300)*u,x=e.x+(rnd01(i+41)-.5)*230*u;g.globalAlpha=clamp(.8-t*1.3);g.fillStyle=i%3?'#ff8a2a':'#ffe0b0';needle(x,e.gy,x+(x-e.x)*.25,e.gy-h,(2+s*6)*u)}g.restore();
+ fxSparks(f,t,55,'#ff8a1f',1250)};
+// particles live in screen pixels: carry them with the camera so they stay on the battleground
+{const ds=drawSpecial;let last=null;drawSpecial=function(real){const q=view(0,0);
+ if(last&&last.m==mode&&last.sc){const k=q.sc/last.sc,X=v=>q.x+(v-last.x)*k,Y=v=>q.gy+(v-last.gy)*k;for(const L of [SPARKS,PUFFS,FLASHES,fx])for(const p of L){if(p.x!=null&&p.y!=null){p.x=X(p.x);p.y=Y(p.y)}if(p.px!=null){p.px=X(p.px);p.py=Y(p.py)}if(p.gy!=null)p.gy=Y(p.gy)}}
+ last={x:q.x,gy:q.gy,sc:q.sc,m:mode};ds(real)}}

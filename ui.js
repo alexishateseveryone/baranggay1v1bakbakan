@@ -54,8 +54,11 @@ function drawSelect(now,real){
 const CAMP={on:0,lvl:0,me:null};
 // numbers are positions in CAST: Totoy, Kid Kamao, DJ Jepoy, Tatay Berting, Luz, Mika, Nok, Tank Rodel, Lakan, Master Wu (boss)
 const LADDER=[0,1,6,5,4,7,3,10,9,8];
-let LIST=[],pickI=[0,1],side=0,cursor=0,selN=0;
-async function openSelect(t,pickedMine=0){train=t;const n=++selN;full_();document.activeElement.blur();closeHall();outAll();
+let LIST=[],pickI=[0,1],side=0,cursor=0,selN=0,watchSel=0,watchPair=null; // watchSel: the select screen is picking for Watch
+async function openSelect(t,pickedMine=0,watch){train=t;
+ // the title buttons say which mode this is; "Character select" inside a match keeps the current one
+ if(watch!=null)watchSel=watch;else if(mode!='play')watchSel=0;
+ const n=++selN;full_();document.activeElement.blur();closeHall();outAll();
  const mine={name:$('nm').value||'You',style:myStyle,set:out,img:face(out,myStyle)};
  const saved=await Promise.all(heroes.map((h,i)=>h&&i!=slot?heroEntry(h):null).filter(Boolean));if(n!=selN)return;
  LIST=[mine,...castList(),{random:1,name:'Random'},...saved];
@@ -67,7 +70,7 @@ async function openSelect(t,pickedMine=0){train=t;const n=++selN;full_();documen
  PV[0].key=PV[1].key=null;PV[1].locked=0;clearGround();fx=[];side=pickedMine?1:0;pickI=[0,1+(Math.random()*CAST.length|0)];hover(pickI[side]);tvReset()}
 function hover(i,scroll=1){const moved=i!==cursor;cursor=pickI[side]=i;showSel();if(scroll){const box=$('roster'),b=box.children[i];box.scrollTo({left:b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}beep(660,.04);if(moved&&mode=='select')tvCut('push',side)}
 const step=d=>hover(((cursor+d)%LIST.length+LIST.length)%LIST.length);
-function showSel(){$('tag2').textContent=PVP?'2P':'CPU';$('selhead').textContent=side?(train?'Select a training dummy':PVP?'2P: select your fighter':'Select your opponent'):(PVP?'1P: select your fighter':'Select your fighter');
+function showSel(){document.querySelector('#sel .side .tag').textContent=watchSel?'CPU 1':'1P';$('tag2').textContent=watchSel?'CPU 2':PVP?'2P':'CPU';$('selhead').textContent=watchSel?(side?'Select the second CPU fighter':'Select the first CPU fighter'):side?(train?'Select a training dummy':PVP?'2P: select your fighter':'Select your opponent'):(PVP?'1P: select your fighter':'Select your fighter');
  [...$('roster').children].forEach((b,i)=>{b.classList.toggle('p1',i==pickI[0]);b.classList.toggle('p2',side==1&&i==pickI[1]);b.classList.toggle('cur',i==cursor);b.setAttribute('aria-selected',i==cursor)});
  for(const s of [0,1]){const e=s>side?null:LIST[pickI[s]];$('n'+(s+1)).textContent=e?e.name:'???';
   $('i'+(s+1)).textContent=!e?'':e.random?'Surprise fighter':ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}}
@@ -77,11 +80,14 @@ function confirmPick(){if(mode!='select'||PV[1].locked)return;if(LIST[pickI[side
  if(!side){side=1;hover(pickI[1]);return}PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650)}
 function backPick(){if(side){side=0;hover(pickI[0])}else setMode('title')}
 let vsTimer=0;
+function fieldPair(a,b){Object.assign(P1,{style:a.style,set:a.set,name:a.name,alt:0});Object.assign(BOT,{style:b.style,set:b.set,name:b.name,alt:a.set===b.set?1:0})}
+// Watch keeps your picks from match to match; a Random side rolls a new fighter each time
+const nextWatch=()=>fieldPair(...watchPair.map(resolveRandom));
 function versus(){const a=CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]]),b=CAMP.on?castList()[LADDER[CAMP.lvl]]:resolveRandom(LIST[pickI[1]]);
- Object.assign(P1,{style:a.style,set:a.set,name:a.name,alt:0});Object.assign(BOT,{style:b.style,set:b.set,name:b.name,alt:a.set===b.set?1:0});
+ fieldPair(a,b);watchPair=watchSel?[LIST[pickI[0]],LIST[pickI[1]]]:null;
  [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name+(s&&CAMP.on?' · '+(CAMP.lvl+1)+'/10':'')});
  mode='vs';$('vs').classList.remove('hide');beep(130,.5,'sawtooth');clearTimeout(vsTimer);vsTimer=setTimeout(startFight,1800)}
-function startFight(){clearTimeout(vsTimer);if(mode!='vs')return;setMode('play')}
+function startFight(){clearTimeout(vsTimer);if(mode!='vs')return;WATCH=watchSel;setMode('play')}
 $('vs').onclick=startFight;
 // ---------- menus & input ----------
 const mkb=(parent,html,fn)=>{const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;$(parent).append(b);return b};

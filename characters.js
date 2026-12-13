@@ -95,18 +95,24 @@ function limb(j,n,dark){const vx=V[j+'x'],vy=V[j+'y'],sp=Math.hypot(vx,vy);part(
 function arm(i,dark){limb('h'+i,'hand',dark)}
 function leg(i,dark){limb('f'+i,'foot',dark)}
 function stick(i){g.save();g.translate(X['h'+i+'x'],X['h'+i+'y']);g.rotate((X['h'+i+'r']-35)*R);g.lineCap='round';for(const [w,c] of [[13,'#14082a'],[8,'#c8873a']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(-8,6);g.lineTo(66,-20);g.stroke()}g.restore()}
+function drawProp(q,style,x,y,r){if(style!='samurai'&&style!='streetball')return;q.save();q.translate(x,y);q.lineCap='round';
+ const line=(w,c,f)=>{q.lineWidth=w;q.strokeStyle=c;q.beginPath();f();q.stroke()};
+ if(style=='samurai'){q.rotate((r-35)*Math.PI/180);const blade=()=>{q.moveTo(12,-4);q.quadraticCurveTo(62,-18,108,-44)};
+  line(11,'#14082a',blade);line(5,'#e8f1ff',blade);line(10,'#14082a',()=>{q.moveTo(-16,6);q.lineTo(12,-4)});line(5,'#8f1f2a',()=>{q.moveTo(-16,6);q.lineTo(10,-4)});line(6,'#ffd23f',()=>{q.moveTo(8,-12);q.lineTo(16,6)})}
+ else{q.translate(14,4);q.fillStyle='#e8701c';q.beginPath();q.arc(0,0,18,0,7);q.fill();line(3,'#2a1004',()=>{q.arc(0,0,18,0,7);q.moveTo(-18,0);q.lineTo(18,0);q.moveTo(0,-18);q.lineTo(0,18)})}
+ q.restore()}
 function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;g.save();g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
  g.globalAlpha=.25;g.fillStyle='#1b1035';g.beginPath();g.ellipse(X.tx,4,46-Math.min(30,f.y*.08),6,0,0,7);g.fill();g.globalAlpha=f.ghost||f.alpha||1;
  g.translate(0,-f.y);if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){g.translate(40,-26);g.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));g.translate(0,-70);g.rotate(a);g.translate(0,70)}}if(!f.state&&f.hp>0){g.translate(0,-(X.ly||0));if(X.rz){g.translate(0,-70);g.rotate(X.rz*R);g.translate(0,70)}}trails=f.trail;ARC=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:f.bot?'#ff4d7a':'#4aa8ff';ARC_ON=f.ghost?null:smearLimbs(f);
  g.save();g.translate(X.tx,0);g.scale((X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl)),1);g.translate(-X.tx,0);leg(1,1);arm(1,1);
  const tw=P.torso.w,th=P.torso.h;g.save();g.translate(X.tx,X.ty);g.rotate(X.tr*R);g.scale(2-X.ts,X.ts);g.drawImage(tint('torso',TINT,SET),-tw/2-3,-th/2-3,tw+6,th+6);g.restore();
- leg(2,0);part('head',X.hx,X.hy,X.hr,0,1,0,BIG&&BIG.j=='h'?BIG.k:1);if(f.style=='arnis')stick(1);arm(2,0);if(f.style=='arnis')stick(2);g.restore();['f1','h1','f2','h2'].forEach(trail);g.restore();if(f.dizzy>0&&f.stun>0&&!f.state)dizzyStars(f);TINT=''}
+ leg(2,0);part('head',X.hx,X.hy,X.hr,0,1,0,BIG&&BIG.j=='h'?BIG.k:1);if(f.style=='arnis')stick(1);arm(2,0);if(f.style=='arnis')stick(2);if(window.drawProp)drawProp(g,f.style,X.h2x,X.h2y,X.h2r);g.restore();['f1','h1','f2','h2'].forEach(trail);g.restore();if(f.dizzy>0&&f.stun>0&&!f.state)dizzyStars(f);TINT=''}
 let myStyle='brawler';
 function doll(q,style,set,x,y,sc,dir,t,filter=''){const p=resolve(full(ST[style].idle(t)));q.save();q.translate(x,y);q.scale(sc*dir,sc);
  q.fillStyle='#0007';q.beginPath();q.ellipse(0,3,48,8,0,0,7);q.fill();
  const part=(n,px,py,r,dark)=>{const d=P[n];q.save();q.translate(px,py);q.rotate(r*R);q.drawImage(tint(n,(dark?'brightness(0.68) ':'')+filter,set),-d.w/2-3,-d.h/2-3,d.w+6,d.h+6);q.restore()};
  const stick=(px,py,r)=>{if(style!='arnis')return;q.save();q.translate(px,py);q.rotate((r-35)*R);q.lineCap='round';for(const [w,c] of [[13,'#14082a'],[8,'#c8873a']]){q.lineWidth=w;q.strokeStyle=c;q.beginPath();q.moveTo(-8,6);q.lineTo(66,-20);q.stroke()}q.restore()};
- part('foot',p.f1x,p.f1y-15,p.f1r,1);part('hand',p.h1x,p.h1y,p.h1r,1);stick(p.h1x,p.h1y,p.h1r);part('torso',p.tx,p.ty,p.tr);part('foot',p.f2x,p.f2y-15,p.f2r);part('head',p.hx,p.hy,p.hr);part('hand',p.h2x,p.h2y,p.h2r);stick(p.h2x,p.h2y,p.h2r);q.restore()}
+ part('foot',p.f1x,p.f1y-15,p.f1r,1);part('hand',p.h1x,p.h1y,p.h1r,1);stick(p.h1x,p.h1y,p.h1r);part('torso',p.tx,p.ty,p.tr);part('foot',p.f2x,p.f2y-15,p.f2r);part('head',p.hx,p.hy,p.hr);part('hand',p.h2x,p.h2y,p.h2r);if(window.drawProp)drawProp(q,style,p.h2x,p.h2y,p.h2r);stick(p.h2x,p.h2y,p.h2r);q.restore()}
 // preset fighters: name, style, skin, shirt, trim, gloves, shoes, hair color, hair style
 const CAST=[['Totoy','brawler','#e8a878','#e03a3a','#fff','#7a4a2a','#333','#1b1035','spiky'],['Kid Kamao','boxer','#c98a5c','#222','#ffd400','#e03a3a','#fff','#1b1035','short'],
  ['Sensei Ben','karate','#f0bc8c','#f4f4f4','#111','#f0bc8c','#e8d8b8','#1b1035','band'],['Nok','muay','#b9784a','#2451c9','#e03a3a','#e03a3a','#b9784a','#1b1035','band'],

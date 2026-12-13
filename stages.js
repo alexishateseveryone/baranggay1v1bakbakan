@@ -67,7 +67,8 @@ function wallHit(p,px,pz){let hit=null;
 function centred(f,fn){const dx=-f.p.x,dz=-f.p.z,old=new Set([...DUST,...ROCKS,...CRACKS]),move=(x,z)=>{for(const o of [P1,BOT]){o.p.x+=x;o.p.z+=z}cam.mx+=x;cam.mz+=z};
  move(dx,dz);OFF.x=-dx;OFF.z=-dz;try{fn()}finally{move(-dx,-dz);OFF.x=OFF.z=0;for(const e of [...DUST,...ROCKS,...CRACKS])if(!old.has(e)){e.x-=dx;e.z-=dz}}}
 function areaStep(f,dt,o){const px=f.p.x,pz=f.p.z,sliding=f.state=='crit'||f.state=='skid';
- if(sliding){f.step(dt,o);return} // the slide handles its own walls
+ // slides and chase combos move fighters in world space and handle the walls themselves
+ if(sliding||window.AirCombat?.rush){f.step(dt,o);return}
  centred(f,()=>f.step(dt,o));const sp=Math.hypot(f.p.x-px,f.p.z-pz)/Math.max(1,dt)*1000,hard=f.state=='air'||f.state=='slam'||f.hurt>0&&sp>170,h=wallHit(f.p,px,pz);
  if(h&&hard&&sp>90){breakWall(h.w,h.x,h.z,h.nx,h.nz);f.p.x=h.x;f.p.z=h.z;wallSlam(f,h,3)}}
 function wallSlam(f,h,dmg){if(!train&&mode=='play')f.hp=Math.max(0,f.hp-dmg);f.hurt=200;const q=view(f.p.x,f.p.z);burst(q.x,q.gy-50*q.sc,'#ffa63a',1,'WALL BREAK!',Math.atan2(-.4,-h.nx||0),q.gy,q.sc,'heavy');
