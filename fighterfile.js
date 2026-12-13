@@ -26,7 +26,7 @@ async function unzip(buf){const v=new DataView(buf),files={};let e=buf.byteLengt
 // ---------- export ----------
 const bytes=url=>Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
 $('hExport').onclick=()=>{const h=heroes[sel];if(!h)return;
- const info={format:'bakbakan-fighter',version:1,name:h.name||'',style:h.style},files=[['fighter.json',new TextEncoder().encode(JSON.stringify(info))]];
+ const info={format:'bakbakan-fighter',version:1,name:h.name||'',style:h.style,ult:h.ult|0},files=[['fighter.json',new TextEncoder().encode(JSON.stringify(info))]];
  for(const k in P)if(h.parts&&h.parts[k])files.push([k+'.png',bytes(h.parts[k])]);
  const a=document.createElement('a'),url=URL.createObjectURL(zip(files));a.href=url;
  a.download=((h.name||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'fighter')+'.fighter';
@@ -36,7 +36,7 @@ $('hExport').onclick=()=>{const h=heroes[sel];if(!h)return;
 async function readFighter(file){if(file.size>1e7)throw 0;
  const files=await unzip(await file.arrayBuffer()),info=JSON.parse(new TextDecoder().decode(files['fighter.json']));
  if(info.format!='bakbakan-fighter')throw 0;
- const d={name:String(info.name||'').slice(0,16),style:Object.hasOwn(ST,info.style)?info.style:'brawler',outline:1,parts:{}};
+ const d={name:String(info.name||'').slice(0,16),style:Object.hasOwn(ST,info.style)?info.style:'brawler',outline:1,ult:[1,2].includes(info.ult)?info.ult:0,parts:{}};
  for(const k in P){const png=files[k+'.png'];if(!png)continue;
   const im=await createImageBitmap(new Blob([png],{type:'image/png'})),c=mk(k),s=Math.min(1,c.width/im.width,c.height/im.height),w=im.width*s,h=im.height*s;
   c.getContext('2d').drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h);d.parts[k]=c.toDataURL()}

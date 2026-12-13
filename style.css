@@ -275,3 +275,11 @@ body.play,body.remote{touch-action:none}
 .copts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
 .copts.turn{gap:8px}
 @media (max-height:520px){#crop button{font-size:11px;padding:3px 8px}#crop{gap:4px;padding:6px}#crop h2{display:none}.cpanes figcaption{font-size:14px}}
+/* pause controls: as many columns as fit, long tables flow between them, scrolls when taller than the screen */
+#pause #ctl{max-width:1000px;align-self:center;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;font-size:clamp(11px,2.2vh,16px)}
+#pause #list{column-count:auto;column-width:230px;column-gap:22px}
+#pause #list>table{break-inside:auto}
+#pause #list>h3{break-after:avoid}
+#pause td:last-child{white-space:nowrap}
+@media (min-aspect-ratio:1/1){#pause{justify-content:center}}
+@media (max-aspect-ratio:1/1){#pause #ctl{max-width:100%;align-self:auto;overflow:visible}}
