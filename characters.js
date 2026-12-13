@@ -3,6 +3,7 @@ const P={head:{w:80,h:80,n:'Head'},torso:{w:62,h:70,n:'Torso'},hand:{w:36,h:36,n
 const S=4,R=Math.PI/180,$=id=>document.getElementById(id),art={};
 const mk=k=>{const c=document.createElement('canvas');c.width=P[k].w*S;c.height=P[k].h*S;return c};
 // ---------- drawing: anime-style faces, hair and clothes, shared by the default fighter and the preset cast ----------
+const ASSETS={},ASSET_DIR='assets/characters/'; // filled by loadFolder() at the bottom
 const INK='#1b1035',EYES=['#3a8cff','#f2a31c','#38c46a','#e0344a','#9a5cff','#18b8c8'];
 // blend hex colour h toward hex colour t by k (0..1)
 const mixc=(h,t,k)=>{const n=v=>parseInt(v.length==3?v.replace(/./g,'$&$&'):v,16),a=n(h.slice(1)),b=n(t.slice(1)),f=s=>Math.round((a>>s&255)*(1-k)+(b>>s&255)*k);return'#'+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
@@ -82,6 +83,7 @@ function paintFoot(q,o){q.lineJoin=q.lineCap='round';q.strokeStyle=INK;q.lineWid
  q.lineWidth=10;rr(8,84,186,28,12,o.trim);
  q.lineWidth=4;q.strokeStyle='rgba(27,16,53,.4)';for(let x=30;x<190;x+=26){q.beginPath();q.moveTo(x,92);q.lineTo(x,108);q.stroke()}}
 function defArt(k,c){const q=c.getContext('2d'),W=c.width,H=c.height;q.clearRect(0,0,W,H);
+ if(ASSETS.default&&ASSETS.default[k]){q.drawImage(ASSETS.default[k],0,0);return}
  if(k=='head')paintHead(q,DEF);if(k=='torso')paintTorso(q,DEF,c);if(k=='hand')paintHand(q,DEF);if(k=='foot')paintFoot(q,DEF);
  if(k=='arm'||k=='leg'){q.fillStyle=k=='arm'?'#ffb36b':'#5b3fd1';q.fillRect(0,0,W,H);q.fillStyle=INK;q.fillRect(0,0,8,H);q.fillRect(W-8,0,8,H)}}
 for(const k in P){art[k]=mk(k);defArt(k,art[k])}
@@ -113,8 +115,8 @@ function shade(a){const w=a.width,h=a.height,mkc=()=>{const c=document.createEle
  // top-down ramp
  const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.14)');gr.addColorStop(.55,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(30,8,60,.3)');x.globalAlpha=1;x.fillStyle=gr;x.fillRect(0,0,w,h);
  x.globalCompositeOperation='source-over';return s}
-function bakeOutline(a,c,ol){const t=document.createElement('canvas'),p=12;t.width=a.width;t.height=a.height;const q=t.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#14082a';q.fillRect(0,0,a.width,a.height);
- c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');if(ol)for(let i=0;i<16;i++)x.drawImage(t,p+Math.cos(i*Math.PI/8)*11,p+Math.sin(i*Math.PI/8)*11);x.drawImage(SH?shade(a):a,p,p);return c}
+function bakeOutline(a,c,ol,sh=SH){const t=document.createElement('canvas'),p=12;t.width=a.width;t.height=a.height;const q=t.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#14082a';q.fillRect(0,0,a.width,a.height);
+ c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');if(ol)for(let i=0;i<16;i++)x.drawImage(t,p+Math.cos(i*Math.PI/8)*11,p+Math.sin(i*Math.PI/8)*11);x.drawImage(sh?shade(a):a,p,p);return c}
 function outline(k){for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
 pick('head');outAll();
@@ -214,15 +216,32 @@ const CAST=[['Totoy','brawler','#e8a878','#e03a3a','#fff','#7a4a2a','#333','#1b1
  ['Anino','ninja','#d99a6c','#23233a','#e03a3a','#23233a','#111','#23233a','ninja'],['Bruno','kickbox','#8a5636','#ff7a00','#111','#111','#8a5636','#ffd400','spiky'],
  ['Ate Joy','wingchun','#f0bc8c','#2a7f8f','#fff','#f0bc8c','#222','#1b1035','bun'],['El Kidlat','lucha','#c98a5c','#e03a3a','#ffd400','#ffd400','#2451c9','#2451c9','mask']];
 const eyeFor=n=>EYES[[...n].reduce((s,ch)=>s+ch.charCodeAt(0),0)%EYES.length];
-function castSet([name,,skin,shirt,trim,glove,shoe,hair,top]){const set={tc:{}},o={skin,shirt,trim,glove,shoe,hair,top,eye:eyeFor(name)};
- for(const k in P){const c=mk(k),q=c.getContext('2d');
+function castSet([name,style,skin,shirt,trim,glove,shoe,hair,top]){const set={tc:{}},o={skin,shirt,trim,glove,shoe,hair,top,eye:eyeFor(name)};
+ const A=ASSETS[style];
+ for(const k in P){if(A&&A[k]){set[k]=bakeOutline(A[k],document.createElement('canvas'),A.cfg.outline!==false,A.cfg.shade!==false&&SH);continue}
+  const c=mk(k),q=c.getContext('2d');
   if(k=='head')paintHead(q,o);if(k=='torso')paintTorso(q,o,c);if(k=='hand')paintHand(q,o);if(k=='foot')paintFoot(q,o);
   set[k]=bakeOutline(c,document.createElement('canvas'),1)}return set}
 // head and shoulders, for the roster tiles
-function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.drawImage(set.torso,14,84,88,98);q.drawImage(set.head,2,4,116,116);return c.toDataURL()}
+function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.drawImage(set.torso,14,84,88,98);q.drawImage(set.head,2,4,116,116);try{return c.toDataURL()}catch(e){return''}}
 let castCache=null;
 const castList=()=>castCache||(castCache=CAST.map(a=>{const set=castSet(a);return{name:a[0],style:a[1],set,img:face(set,a[1])}}));
 const imgFrom=src=>new Promise(done=>{const im=new Image();im.onload=()=>done(im);im.onerror=()=>done(null);im.src=src});
 async function heroEntry(h){const set={tc:{}},style=ST[h.style]?h.style:'brawler';
  for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)c.getContext('2d').drawImage(im,0,0);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),h.outline!==0)}
  return{name:h.name||'Unnamed',style,set,img:face(set,style)}}
+// ---------- your own PNG art ----------
+// assets/characters/<style>/  head.png  eyes.png  hair.png  hair_back.png (optional)  torso.png  hand.png  feet.png  config.json (optional)
+// <style> is the fighting style key (brawler, boxer, karate, muay ...). A folder named "default" replaces the Fighter Lab starting art.
+// Any file you leave out falls back to the built-in drawing. head + eyes + hair (+ hair_back) are stacked, so draw them on the same canvas size.
+async function loadFolder(name){
+ const get=async(...f)=>{for(const n of f){const im=await imgFrom(ASSET_DIR+name+'/'+n+'.png');if(im)return im}return null};
+ const L={back:await get('hair_back','hairback'),head:await get('head'),eyes:await get('eyes'),hair:await get('hair'),torso:await get('torso'),hand:await get('hand'),foot:await get('feet','foot')},raw={};
+ const put=(k,...ims)=>{ims=ims.filter(Boolean);if(!ims.length)return;const c=mk(k),q=c.getContext('2d'),b=ims[0],s=Math.min(c.width/b.width,c.height/b.height);
+  for(const im of ims)q.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);raw[k]=c};
+ put('head',L.back,L.head,L.eyes,L.hair);put('torso',L.torso);put('hand',L.hand);put('foot',L.foot);
+ if(!Object.keys(raw).length)return;
+ raw.cfg={};try{const r=await fetch(ASSET_DIR+name+'/config.json');if(r.ok)raw.cfg=await r.json()}catch(e){}
+ ASSETS[name]=raw}
+(async()=>{await Promise.all(['default',...new Set(CAST.map(a=>a[1]))].map(loadFolder));if(!Object.keys(ASSETS).length)return;
+ castCache=null;if(ASSETS.default&&!dirty)for(const k in P)defArt(k,art[k]);outAll()})();
