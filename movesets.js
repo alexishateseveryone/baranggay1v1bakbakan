@@ -142,7 +142,7 @@ function atkPose(f,pb){const A=f.atk,fr=[pb];for(const [d,p] of A.def)fr.push(p=
   // no smear during wind-up or recovery
   A.smear=A.def[i][4]!='io'&&!!A.def[i][1]&&A.def[i][1]!='H';
   if(!A.def[i][1]&&Math.abs(a.rz)>180)a={...a,rz:a.rz-360*Math.sign(a.rz)};KEYS.forEach(k=>o[k]=a[k]+(b[k]-a[k])*e);return o}
-  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer|spike|vault)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
+  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer|spike|vault|yami)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
   if(A.done&&A.q!=null&&!A.fin&&A.n!='special'){const q=A.q;f.atk=null;start(f,q);return pb}t-=d}
  f.atk=null;return pb}
 function start(f,i,cmd){if(i==6&&mode=='play'&&!train){if(f.meter<100)return;f.meter=0}
@@ -302,6 +302,32 @@ CAST.push(['Kuya Sipa','sepak','#d99a6c','#d62828','#ffd23f','#d99a6c','#f4f4f4'
 castCache=null;
 })();
 
+// ---------- Oni (Street Fighter school) and Claw (Yagami school) ----------
+(()=>{
+const hip={by:30,bx:-20,tr:-10,hx:-6,h1x:-4,h1y:-70,h2x:6,h2y:-72,f1x:-58,f2x:46};
+const M={
+ // ---- oni: fireball, rising dragon fist, hurricane kick
+ hadoken:['Hadoken','!',[[120,{...hip,tr:-16},0,'io'],[70,{...hip,by:34,bx:-30,tr:-22,hx:-10,h1x:-14,h1y:-62,h2x:-6,h2y:-64},0,'io'],[40,{by:20,bx:42,tr:30,ts:1.04,hx:18,h1x:118,h1y:-116,h2x:132,h2y:-120,f1x:-70,f2x:60},'h2','in'],[170,{by:22,bx:34,tr:24,h1x:100,h1y:-116,h2x:116,h2y:-118,f1x:-66,f2x:56},0,'io']]],
+ shoryu:['Shoryuken','u!',[[90,{by:36,bx:-12,tr:-14,h1x:-30,h1y:-90,h2x:-10,h2y:-60,f1x:-58,f2x:48},0,'io'],[50,{by:42,bx:22,tr:26,ts:.84,hx:10,h1x:-40,h1y:-96,h2x:34,h2y:-40,f1x:-62,f2x:52},0,'io'],[50,{by:-10,ly:70,bx:16,tr:-18,ts:1.14,hx:6,h1x:-50,h1y:-110,h2x:44,h2y:-210,h2r:-80,f1x:-24,f1y:-30,f2x:24,f2y:-60},'h2','lin'],[60,{by:-22,ly:104,bx:10,tr:-26,ts:1.18,hr:-10,h1x:-56,h1y:-120,h2x:30,h2y:-250,h2r:-98,f1x:-30,f1y:-50,f2x:16,f2y:-80},0,'lin'],[170,{by:8,ly:16,tr:-8,h1x:-34,h1y:-110,h2x:20,h2y:-170,h2r:-80,f1x:-40,f2x:40},0,'io']]],
+ tatsu:['Tatsumaki','!',[[100,{by:30,bx:-10,tr:-20,h1x:-70,h1y:-110,h2x:-30,h2y:-130,f1x:-48,f2x:38},0,'io'],[70,{by:-10,ly:40,rz:-70,tr:-24,h1x:-70,h1y:-100,h2x:-40,h2y:-120,f1x:-40,f1y:-60,f2x:110,f2y:-70,f2r:-40},'f2','lin'],[80,{by:-16,ly:50,rz:-200,tr:-24,bx:22,h1x:-70,h1y:-100,h2x:-40,h2y:-120,f1x:-40,f1y:-60,f2x:116,f2y:-80,f2r:-40},'f2','lin'],[80,{by:-12,ly:44,rz:-330,tr:-24,bx:34,h1x:-70,h1y:-100,h2x:-40,h2y:-120,f1x:-40,f1y:-60,f2x:122,f2y:-84,f2r:-40},'f2','lin'],[150,{by:16,ly:0,rz:-360,tr:6,h1x:-20,h1y:-110,h2x:30,h2y:-104,f1x:-40,f2x:40},0,'io']]],
+ // ---- claw: raking, slashing, burning
+ claw:['Claw rake','',[[70,{by:20,bx:-10,tr:-8,hx:-4,h1x:-20,h1y:-100,h2x:-34,h2y:-150,h2r:-100,f1x:-46,f2x:40},0,'io'],[40,{by:18,bx:34,tr:24,ts:1.04,hx:14,h1x:-20,h1y:-100,h2x:122,h2y:-76,h2r:50,f1x:-56,f2x:56},'h2'],[90,{by:20,bx:20,tr:14,h1x:-10,h1y:-104,h2x:80,h2y:-86,h2r:30,f1x:-48,f2x:46},0,'io']]],
+ ravage:['Orochi ravage','!',[[90,{by:22,bx:-14,tr:-14,hx:-6,h1x:-40,h1y:-150,h1r:-100,h2x:-30,h2y:-150,h2r:-100,f1x:-50,f2x:42},0,'io'],[35,{by:18,bx:34,tr:22,hx:12,h1x:106,h1y:-70,h1r:60,h2x:-24,h2y:-140,f1x:-58,f2x:56},'h1'],[40,{by:22,bx:44,tr:34,ts:1.05,hx:16,h1x:-10,h1y:-96,h2x:132,h2y:-70,h2r:70,f1x:-64,f2x:62},'h2'],[120,{by:24,bx:30,tr:22,h1x:30,h1y:-100,h2x:96,h2y:-84,f1x:-56,f2x:54},0,'io']]],
+ yami:['Yami Barai','d!',[[100,{by:34,tr:8,h1x:-40,h1y:-100,h2x:-10,h2y:-70,f1x:-48,f2x:38},0,'io'],[110,{by:46,ts:.8,bx:-12,tr:-26,hx:-10,h1x:-60,h1y:-170,h1r:-100,h2x:-40,h2y:-190,h2r:-100,f1x:-58,f2x:44},0,'io'],[45,{by:50,ts:.76,bx:40,tr:46,hx:24,h1x:90,h1y:-12,h2x:110,h2y:-8,h2r:80,f1x:-64,f2x:60},'h2','in'],[150,{by:48,bx:30,tr:40,hx:20,h1x:70,h1y:-14,h2x:92,h2y:-10,f1x:-60,f2x:56},0,'io']]],
+ oniyaki:['Oniyaki','u!',[[90,{by:38,bx:-10,tr:-10,h1x:-30,h1y:-70,h2x:-10,h2y:-50,f1x:-58,f2x:46},0,'io'],[45,{by:6,ly:20,bx:20,tr:10,h1x:-40,h1y:-100,h2x:70,h2y:-100,h2r:20,f1x:-40,f2x:36},0,'lin'],[45,{by:-18,ly:60,bx:16,tr:-26,ts:1.16,h1x:-50,h1y:-130,h2x:56,h2y:-220,h2r:-70,f1x:-30,f1y:-30,f2x:26,f2y:-60},'h2','lin'],[130,{ly:20,tr:-18,h1x:-30,h1y:-130,h2x:30,h2y:-190,h2r:-90,f1x:-34,f2x:34},0,'io']]],
+ kuzukaze:['Kuzukaze','!',[[100,{by:30,bx:-16,tr:-16,h1x:-50,h1y:-110,h2x:-40,h2y:-120,h2r:-80,f1x:-56,f2x:44},0,'io'],[35,{by:18,bx:78,tr:44,ts:1.06,hx:26,h1x:-70,h1y:-96,h2x:150,h2y:-96,h2r:30,f1x:-82,f1y:-6,f2x:70},'h2','lin'],[110,{by:20,bx:70,tr:40,hx:24,h1x:-60,h1y:-98,h2x:110,h2y:-92,f1x:-74,f2x:64},0,'io']]]};
+for(const k in M){const [n,fl,a]=M[k];ANIM[k]=SEQ[k]=a;NAME[k]=n;FLAG[k]=fl}
+const S={
+ oni:['Oni',5,4,'jab kick sweep shoryu hadoken tatsu','cross roundhouse hammer sidekick','Demon Flurry:JJJ:jab cross shoryu|Hurricane Heel:KKK:kick roundhouse tatsu|Raging Fist:LLU:sweep jab hadoken',
+  s=>{const b=Math.sin(s*3);return{bx:b*2,by:26+Math.abs(b)*3,tr:8,hx:6,h1x:30,h1y:-132,h2x:58,h2y:-112,f1x:-56,f2x:50}},{by:30,tr:12,h1x:36,h1y:-136,h1r:-70,h2x:50,h2y:-130,h2r:-80,f1x:-56,f2x:46}],
+ claw:['Claw',4,5,'claw ravage sweep oniyaki yami kuzukaze','kuzukaze knee ravage roundhouse','Aoi Hana:JJJ:claw ravage oniyaki|Orochi Rake:KKK:ravage kuzukaze yami|Crimson Dance:LLU:sweep claw oniyaki',
+  s=>{const b=Math.sin(s*2.4);return{bx:b*6,by:18+b*2,tr:16+b*3,hx:14,hr:6,h1x:20,h1y:-84,h2x:58,h2y:-136,h2r:-30,f1x:-46,f2x:40}},{by:22,tr:20,h1x:36,h1y:-130,h2x:52,h2y:-124,h2r:-40,f1x:-46,f2x:38}]};
+for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
+ SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
+CAST.push(['Aka','oni','#d89a74','#2b2b3a','#b3122a','#d89a74','#2a1a1a','#c4122f','spiky'],['Kalmot','claw','#f0bc8c','#1a1424','#a3162b','#f0bc8c','#14101c','#b3122a','spiky']);
+castCache=null;
+})();
+
 // ---------- Air combat, chase combos (vanish, drag and smash, sky chase, meteor rush) and attack clashes ----------
 // It hooks into the HUD, input and round code that load after this file, so it waits for them before starting.
 (function install(){
@@ -349,7 +375,9 @@ const DATA={
  streetball:D('Ankle Vanish|Full Court Drag|Alley Climb|Fast Break','crossover flip dunk'),
  sepak:D('Rattan Vanish|Net Drag|Overhead Climb|Rally Storm','scissor volley spike'),
  streetbox:D('Slip Vanish|Alley Drag|Uppercut Lift|Corner Mauler','hook overhand uppercut'),
- freedom:D('Vault Vanish|Wall Drag|Roof Run|Free Fall','flowkick vault flip')};
+ freedom:D('Vault Vanish|Wall Drag|Roof Run|Free Fall','flowkick vault flip'),
+ oni:D('Gou Blink|Demon Drag|Shoryu Ascent|Raging Barrage','jab shoryu hammer'),
+ claw:D('Crimson Blink|Flame Drag|Oniyaki Ascent|Orochi Storm','claw oniyaki hammer')};
 
 const RUSH_KEYS=['JJL','KJK','JLK','LKJ'],RUSH_TYPE=['vanish','drag','sky','meteor'];
 const AIR_KEYS=['JJJL','JKKL','KKJK'];

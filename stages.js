@@ -1,9 +1,37 @@
 // Camera projection and the 3D stages
 // during a special the camera pulls out wide and follows the fighter doing it
 const ULT_ZOOM=.4; // smaller = wider
-function camUpdate(dt){const A=P1.p,B=BOT.p,U=ULT&&ULT.f,k=Math.min(1,dt*(U?.012:.006));
- const tx=U?U.p.x:(A.x+B.x)/2,tz=U?U.p.z:(A.z+B.z)/2,tZoom=U?ULT_ZOOM:Math.min(.64,440/(Math.hypot(B.x-A.x,B.z-A.z)+480));
- cam.mx+=(tx-cam.mx)*k;cam.mz+=(tz-cam.mz)*k;cam.z+=(tZoom-cam.z)*k}
+// during a special the camera works like a film crew: it frames both fighters, pushes in while power gathers, swings around on every hit
+// with a punch-in that settles back, whips on teleports, tilts down for launches, goes wide and side-on for projectiles, and pulls right out when the finisher is coming, and stays wide and low for it
+const CAMD={u:null,i:-1,dir:1,kick:0,swing:0};
+const clampC=(v,a,b)=>Math.max(a,Math.min(b,v));
+function camUpdate(dt){const A=P1.p,B=BOT.p,U=ULT&&ULT.f;
+ if(!U){CAMD.u=null;const k=Math.min(1,dt*.006),tx=(A.x+B.x)/2,tz=(A.z+B.z)/2,tZoom=Math.min(.64,440/(Math.hypot(B.x-A.x,B.z-A.z)+480));
+  cam.mx+=(tx-cam.mx)*k;cam.mz+=(tz-cam.mz)*k;cam.z+=(tZoom-cam.z)*k;
+  // glide back to the normal view after a special
+  if(cam.a)cam.a+=(0-cam.a)*Math.min(1,k*1.6);if(cam.p!=null)cam.p+=(PITCH-cam.p)*Math.min(1,k*1.6);return}
+ const L=ULT,b=L.beats[L.i]||{},o=U.opp;
+ if(CAMD.u!==L){CAMD.u=L;CAMD.i=-1;CAMD.dir=Math.random()<.5?-1:1;CAMD.kick=0;CAMD.swing=CAMD.dir*.2}
+ if(CAMD.i!==L.i){CAMD.i=L.i;
+  if(b.h){CAMD.kick=b.h>2?.3:b.h>1?.17:.08;CAMD.dir*=-1;CAMD.swing=CAMD.dir*(b.h>2?.5:b.h>1?.34:.22)}
+  else if(b.hide||b.tp){CAMD.swing=-CAMD.swing*.7+CAMD.dir*.28}}
+ CAMD.kick*=Math.pow(.992,dt);
+ const ax=U.p.x,az=U.p.z,ox=o?o.p.x:ax,oz=o?o.p.z:az,dist=Math.hypot(ox-ax,oz-az),z0=clampC(560/(dist+620),.34,.6),height=Math.max(L.v?L.v.y:0,L.v?L.v.oy:0);
+ let w=.5,z=z0,yaw=CAMD.swing*.55,pit=PITCH;
+ // is the finisher within the next 1.4 seconds? then pull right out so the whole thing is in frame
+ let fin=-1;{let t=0;for(let q=L.i;q<L.beats.length&&t<1400;q++){if(L.beats[q].h>=3){fin=t;break}t+=L.beats[q].d||0}}
+ if(fin>=0&&!(SFX&&SFX.style==U.style)){z=.33;pit=PITCH-.04;yaw=CAMD.dir*.12;w=.5}
+ else if(b.charge||b.pc){z=z0*1.3;pit=PITCH-.1;yaw=CAMD.dir*.16;w=.35}                           // power gathers: slow push-in
+ else if(b.proj){z=.37;yaw=CAMD.dir*.5;pit=PITCH-.16;w=.6}                                    // projectile: wide and side-on to follow it
+ else if(b.h>=3||(SFX&&SFX.style==U.style)){z=.42;pit=PITCH-.2;yaw=CAMD.dir*.3;w=.5}        // finisher hit and its effect: still wide, a little lower
+ else if(b.h){z=z0*1.16;yaw=CAMD.swing*.8}                                                    // every hit: swing round and punch in
+ pit-=.24*clampC(height/260,0,1);                                                              // launched into the air: tilt to follow
+ pit=clampC(pit,.42,PITCH);z*=1+(fin>=0?CAMD.kick*.3:CAMD.kick);
+ const k=Math.min(1,dt*.009);
+ cam.mx+=(ax+(ox-ax)*w-cam.mx)*k;cam.mz+=(az+(oz-az)*w-cam.mz)*k;
+ cam.z+=(z-cam.z)*Math.min(1,dt*.011);
+ cam.a=(cam.a||0)+(yaw-(cam.a||0))*Math.min(1,dt*.006);
+ cam.p=(cam.p==null?PITCH:cam.p)+(pit-(cam.p==null?PITCH:cam.p))*Math.min(1,dt*.006)}
 // cam.a yaw, cam.p pitch, cam.oy shifts the picture down (used by the select-screen director)
 function proj(x,z){const a=cam.a||0,p=cam.p||PITCH,dx=x-cam.mx,dz=z-cam.mz,rx=dx*Math.cos(a)-dz*Math.sin(a),rz=dx*Math.sin(a)+dz*Math.cos(a),d=Math.max(60,DIST-rz*Math.cos(p)),F=cam.z*DIST;return{x:W/2+(cam.ox||0)+F*rx/d,gy:H/2+(cam.oy||0)+F*rz*Math.sin(p)/d,sc:F/d,d}}
 function arena(){g.fillStyle='#b08a5a';g.fillRect(0,0,W,H);g.beginPath();for(const [x,z] of [[-470,-300],[470,-300],[470,300],[-470,300]]){const q=proj(x,z);g.lineTo(q.x,q.gy)}g.closePath();g.fillStyle='#c9a06a';g.fill()}

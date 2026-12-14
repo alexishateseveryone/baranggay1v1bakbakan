@@ -169,31 +169,38 @@ function drawFx(dt){drawImpacts(dt);fx=fx.filter(e=>(e.l-=dt/e.life)>0);const s=
  else if(e.t=='w'){g.translate(e.x,e.y-65-k*25);g.rotate(e.a);const z=1+Math.max(0,.25-k)*3;g.scale(z,z);g.font=(e.big?44:27)+'px Anton, Impact, sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.strokeText(e.w,0,0);g.fillStyle=e.col;g.fillText(e.w,0,0)}
  g.restore()}}
 function star(x,y,r){g.beginPath();for(let i=0;i<20;i++){const a=i*Math.PI/10,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
-let ARC='#4aa8ff',ARC_ON=0;
+let ARC='#4aa8ff',ARCF='#4aa8ff',TRAIL_DARK=0,ARC_ON=0;
 // motion smear: a ribbon swept between the striking fist or foot and a point closer to the body
-const TRAIL_MS=120;
-function smearLimbs(f){if(ULT&&ULT.f===f){const b=ULT.beats[ULT.i];return b&&b.j&&b.j!='h'?[b.j]:[]}
- const A=f.atk;if(!A||!A.smear)return[];const L=A.def.filter(d=>d[2]&&d[2]!='h').map(d=>d[2]),m=A.def.find(d=>d[3])?.[3];
+const TRAIL_MS=200; // how long a smear lingers, fading from the tail
+function smearLimbs(f){if(ULT&&ULT.f===f){const b=ULT.beats[ULT.i];return b&&b.j?[b.j]:[]}
+ const A=f.atk;if(!A||!A.smear)return[];const L=A.def.filter(d=>d[2]).map(d=>d[2]),m=A.def.find(d=>d[3])?.[3];
  if(/^(smash|dpalm|clothesline)$/.test(m))L.push('h1','h2');if(m=='dropkick')L.push('f1','f2');return L}
-function trail(j){const tr=trails[j];while(tr.length&&FXT-tr[0].t>TRAIL_MS)tr.shift();
- const foot=j[0]=='f',flip=(X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl));
+function trail(j){const tr=trails[j];if(!tr)return;const LIFE=TRAIL_MS*(TRAIL_DARK?1.3:1);while(tr.length&&FXT-tr[0].t>LIFE)tr.shift();
+ const foot=j[0]=='f',AC=foot?ARCF:ARC,flip=(X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl));
  if(ARC_ON&&ARC_ON.includes(j)){const x=X.tx+(X[j+'x']-X.tx)*flip,y=X[j+'y']-(foot?15:0),ax=X.tx,ay=X.ty+(foot?26:-18),q=tr[tr.length-1],
    dx=x-ax,dy=y-ay,l=Math.hypot(dx,dy)||1,ext=foot?20:17,speed=q?Math.hypot(x-q.cx,y-q.cy):0;
   // only fast limbs smear, so a guard hand or planted foot stays clean
-  if(!q||speed>.5)tr.push({cx:x,cy:y,x:x+dx/l*ext,y:y+dy/l*ext,ix:x+(ax-x)*.34,iy:y+(ay-y)*.34,t:FXT,p:Math.min(1,speed/34)});if(tr.length>14)tr.shift()}
+  if(!q||speed>.5)tr.push({cx:x,cy:y,x:x+dx/l*ext,y:y+dy/l*ext,ix:x+(ax-x)*.34,iy:y+(ay-y)*.34,t:FXT,p:Math.min(1,speed/34)});if(tr.length>12)tr.shift()}
  const n=tr.length;if(n<3)return;
  let power=0;for(const p of tr)power=Math.max(power,p.p);if(power<.22)return;
  const C=[],cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
- for(let i=0;i<n-1;i++){const a=tr[i-1]||tr[i],b=tr[i],c=tr[i+1],d=tr[i+2]||c;for(let t=0;t<1;t+=.2){const o={};for(const k of ['x','y','ix','iy','t'])o[k]=cr(a[k],b[k],c[k],d[k],t);C.push(o)}}C.push(tr[n-1]);
- const N=C.length,base=g.globalAlpha,A=C.map((c,i)=>Math.pow(i/(N-1),1.5)*Math.max(0,1-(FXT-c.t)/TRAIL_MS)*Math.min(1,power*1.4));
+ for(let i=0;i<n-1;i++){const a=tr[i-1]||tr[i],b=tr[i],c=tr[i+1],d=tr[i+2]||c;for(let t=0;t<1;t+=.34){const o={};for(const k of ['x','y','ix','iy','t'])o[k]=cr(a[k],b[k],c[k],d[k],t);C.push(o)}}C.push(tr[n-1]);
+ const N=C.length,base=g.globalAlpha,A=C.map((c,i)=>Math.pow(i/(N-1),1.5)*Math.pow(Math.max(0,1-(FXT-c.t)/LIFE),.75)*Math.min(1,power*1.4));
  const at=(c,u)=>[c.x+(c.ix-c.x)*u,c.y+(c.iy-c.y)*u];
  const sheet=(u0,u1,col,al)=>{g.fillStyle=col;for(let i=1;i<N;i++){const a=C[i-1],b=C[i],w=.15+.85*(i/(N-1));if(A[i]<.02)continue;g.globalAlpha=base*A[i]*al;g.beginPath();g.moveTo(...at(a,u0));g.lineTo(...at(b,u0));g.lineTo(...at(b,u1*w));g.lineTo(...at(a,u1*w));g.fill()}};
  const line=(u,col,width,al)=>{g.strokeStyle=col;for(let i=1;i<N;i++){if(A[i]<.02)continue;g.globalAlpha=base*A[i]*al;g.lineWidth=width*(i/(N-1));g.beginPath();g.moveTo(...at(C[i-1],u));g.lineTo(...at(C[i],u));g.stroke()}};
  g.save();g.lineCap='butt';
  // coloured air, then the dense bright band near the leading edge
- sheet(0,1,ARC,.3);sheet(0,.62,ARC,.3);sheet(0,.34,'#eaf6ff',.5);
+ // full power gauge: a dark ribbon trails behind, wider than the light and lingering
+ if(TRAIL_DARK)sheet(-.3,1.4,'#07010f',.6);
+ sheet(0,1,AC,.3);sheet(0,.62,AC,.3);sheet(0,.34,'#eaf6ff',.5);
  line(.5,'#ffffff',2.2,.35);line(.78,'#ffffff',1.2,.28);
- g.globalCompositeOperation='lighter';line(-.02,ARC,9,.45);line(0,'#ffffff',3.2,.95);
+ g.globalCompositeOperation='lighter';line(-.02,AC,9,.45);line(0,'#ffffff',3.2,.95);
+ if(TRAIL_DARK){ // boosted: the leading edge flares, the ribbon glows, and sparks fly off it
+  g.globalCompositeOperation='lighter';line(0,AC,17,.2);const h=C[N-1],fl=FXT/45|0;glowAt(h.x,h.y,30,30,AC,.85);glowAt(h.x,h.y,11,11,'#ffffff',.8);
+  for(let k=0;k<5;k++){const i=Math.max(1,N-1-((seeded(k+fl*3)*N*.85)|0)),c=C[i],al=A[i];if(al<.05)continue;const an=seeded(k*7+fl)*6.283,L=9+seeded(k+fl*5)*24,x=c.x+(c.ix-c.x)*seeded(k+fl*9),y=c.y+(c.iy-c.y)*seeded(k+fl*9);
+   g.globalAlpha=base*al;g.fillStyle=k%2?'#ffffff':AC;needle(x,y,x+Math.cos(an)*L,y+Math.sin(an)*L,1.8)}
+ }
  g.restore();g.globalAlpha=base}
 let SFX=null;const SFXT=1500;
 const TAU=6.283,seeded=i=>{const v=Math.sin(i*91.7+13.1)*43758.5;return v-Math.floor(v)};
