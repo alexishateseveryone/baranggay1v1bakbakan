@@ -660,7 +660,7 @@ function drawSpecial(real){const e=SFX;if(!e)return;const col=SPECIAL[e.style][1
  g.save();if(e.ref){const r=e.ref,q=view(r.x,r.z),m=q.sc/r.sc;g.translate(q.x,q.gy);g.scale(m,m);g.translate(-r.sx,-r.gy)}
  // coloured light spilling on the floor
  g.save();g.globalCompositeOperation='lighter';g.globalAlpha=e.own?0:fade*.5;g.drawImage(glow(col),e.x-340*u,e.gy-75*u,680*u,150*u);g.restore();
- g.save();FINISH[e.style](k,e,t);g.restore();
+ g.save();(FINISH[e.style]||FINISH.brawler)(k,e,t);g.restore();
  // white-hot core and lens streak at the moment of contact
  g.save();g.globalCompositeOperation='lighter';
  const hot=Math.max(0,1-k*4),R=(56+ease(k)*90)*u;if(hot&&!e.own){const img=glow(col);g.globalAlpha=hot*.5;g.drawImage(img,e.x-R*2,e.y-R*2,R*4,R*4);g.drawImage(img,e.x-R*6,e.y-R*.12,R*12,R*.24)}

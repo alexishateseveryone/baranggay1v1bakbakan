@@ -173,12 +173,10 @@ function demoLogic(dt){P1.iv=BOT.iv=null;
   if(P1.hp<=0||BOT.hp<=0||R_.time<=0){R_.ph='ko';R_.t=2600}}
  else{P1.mv=BOT.mv=P1.ss=BOT.ss=0;P1.blk=BOT.blk=0;R_.t-=dt;if(R_.t<=0&&!ULT)demoStart()}
  areaStep(P1,dt,BOT);areaStep(BOT,dt,P1)}
-// keep the fight in the free part of the screen: right of the menu on wide screens, above it on tall ones
-function demoCam(now){if(now-demoBoxT>300){demoBoxT=now;const m=$('tmenu').getBoundingClientRect(),tall=innerWidth<innerHeight*1.05;demoBox=tall?[0,-(innerHeight-m.top)/innerHeight*H/2]:[m.right/innerWidth*W/2,0]}
- cam.ox=demoBox[0];cam.oy=demoBox[1]}
-function demoHud(now){const blink=now/500&1;g.setTransform(st.width/W,0,0,st.height/H,0,0);
- if(R_.ph=='ko'){const w=P1.hp>BOT.hp?P1:BOT;txt('K.O.',W/2+(cam.ox||0),H*.34,40,'#ffd400')}
- txt('● LIVE  '+P1.name.toUpperCase()+' VS '+BOT.name.toUpperCase(),W-12,H-12,8,blink?'#fff':'#ffb0b8','right')}
+// title screen: cinematic camera, a new shot every 6s (orbit, push-in, wide sweep)
+function demoCam(now){const t=now/1000,n=(t/6|0)%3,u=t/6%1,e=u*u*(3-2*u);
+ Object.assign(cam,{mx:(P1.p.x+BOT.p.x)/2,mz:(P1.p.z+BOT.p.z)/2,ox:0,oy:0,a:n==0?-.6+e*1.2:n==1?.35-e*.15:.7-e*1.4,z:n==0?1:n==1?.9+e*.45:.82+e*.1})}
+function demoHud(){if(R_.ph=='ko'){g.setTransform(st.width/W,0,0,st.height/H,0,0);txt('K.O.',W/2,H*.34,40,'#ffd400')}}
 let prev=performance.now();
 function loop(now){if(now-prev<13){requestAnimationFrame(loop);return}const real=Math.min(33,now-prev);prev=now;if(!paused&&freeze<=0)FXT+=real;const dt=paused?0:real*(R_.ph=='ko'?.4:1);
  if(mode=='select')drawSelect(now,real);

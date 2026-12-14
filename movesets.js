@@ -142,7 +142,7 @@ function atkPose(f,pb){const A=f.atk,fr=[pb];for(const [d,p] of A.def)fr.push(p=
   // no smear during wind-up or recovery
   A.smear=A.def[i][4]!='io'&&!!A.def[i][1]&&A.def[i][1]!='H';
   if(!A.def[i][1]&&Math.abs(a.rz)>180)a={...a,rz:a.rz-360*Math.sign(a.rz)};KEYS.forEach(k=>o[k]=a[k]+(b[k]-a[k])*e);return o}
-  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
+  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer|spike|vault)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
   if(A.done&&A.q!=null&&!A.fin&&A.n!='special'){const q=A.q;f.atk=null;start(f,q);return pb}t-=d}
  f.atk=null;return pb}
 function start(f,i,cmd){if(i==6&&mode=='play'&&!train){if(f.meter<100)return;f.meter=0}
@@ -268,6 +268,40 @@ CAST.push(['Datu Talim','samurai','#d99a6c','#1b2a4a','#c4161c','#d99a6c','#222'
 castCache=null;
 })();
 
+// ---------- Sepak Takraw, Street Boxing, Freedom ----------
+(()=>{
+// each move: name, flag (o overhead, d slams down, u launches up, l low, ! heavy), then beats [time, pose, limb that hits, easing]
+const rec={by:10,tr:-8,h1x:-30,h1y:-112,h2x:30,h2y:-104,f1x:-34,f2x:44,f2y:-24};
+const M={
+ // ---- sepak takraw: all feet, all rhythm
+ dink:['Dink kick','',[[70,{tr:-8,by:6,h1x:-20,h1y:-110,h2x:30,h2y:-104,f1x:-34,f2x:20,f2y:-22},0,'io'],[40,{bx:10,tr:-14,ts:1.02,h1x:-30,h1y:-112,h2x:20,h2y:-104,f1x:-36,f2x:104,f2y:-54,f2r:-10},'f2'],[70,rec]]],
+ serve:['Instep serve','!',[[110,{by:10,tr:-14,bx:-10,h1x:-40,h1y:-120,h2x:30,h2y:-108,f1x:-30,f2x:-24,f2y:-34,f2r:60},0,'io'],[45,{by:4,bx:20,tr:-22,ts:1.06,hx:-10,h1x:-54,h1y:-124,h2x:20,h2y:-110,f1x:-34,f2x:136,f2y:-86,f2r:-20},'f2'],[100,{by:8,bx:12,tr:-10,h1x:-30,h1y:-116,h2x:30,h2y:-108,f1x:-34,f2x:60,f2y:-30}]]],
+ volley:['Rising volley','u',[[100,{by:30,tr:14,ts:.86,h1x:-20,h1y:-80,h2x:30,h2y:-70,f1x:-44,f2x:30,f2y:-4},0,'io'],[45,{by:0,tr:-30,ts:1.12,bx:14,h1x:-40,h1y:-130,h2x:20,h2y:-150,f1x:-30,f2x:90,f2y:-166,f2r:-70},'f2'],[110,{by:-12,tr:-24,h1x:-30,h1y:-140,h2x:20,h2y:-150,f1x:-24,f1y:-20,f2x:60,f2y:-110,f2r:-40}]]],
+ scissor:['Scissor volley','!',[[100,{by:20,tr:10,ts:.9,h1x:-30,h1y:-90,h2x:30,h2y:-80,f1x:-44,f2x:30},0,'io'],[110,{by:-26,ly:60,tr:-46,ts:1.08,h1x:-70,h1y:-110,h2x:-30,h2y:-90,f1x:-60,f1y:-110,f1r:20,f2x:60,f2y:-60},0,'lin'],[45,{by:-30,ly:70,tr:-70,ts:1.1,hx:-14,hr:-20,h1x:-80,h1y:-100,h2x:-50,h2y:-80,f1x:-70,f1y:-60,f1r:50,f2x:140,f2y:-182,f2r:-30},'f2','lin'],[120,{by:10,ly:16,tr:-20,h1x:-30,h1y:-110,h2x:30,h2y:-100,f1x:-30,f2x:50,f2y:-30}]]],
+ spike:['Sunback spike','d!',[[100,{by:34,tr:10,ts:.82,h1x:-30,h1y:-70,h2x:40,h2y:-60,f1x:-46,f2x:36},0,'io'],[120,{by:-30,ly:80,tr:-84,ts:1.1,hx:-30,hr:-40,h1x:-90,h1y:-130,h2x:-60,h2y:-150,f1x:-70,f1y:-50,f2x:40,f2y:-190,f2r:-80},0,'lin'],[45,{by:-10,ly:60,tr:-120,ts:1.1,hr:-50,h1x:-90,h1y:-110,h2x:-60,h2y:-90,f1x:-20,f1y:-200,f1r:90,f2x:98,f2y:-60,f2r:60},'f2','in'],[130,{by:44,ly:0,tr:50,ts:.8,h1x:-20,h1y:-50,h2x:40,h2y:-40,f1x:-46,f2x:40}]]],
+ // ---- street boxing: bare knuckle, dirty, close
+ hook:['Hook','!',[[100,{by:22,bx:-14,tr:-22,hx:-6,h1x:-10,h1y:-122,h2x:-30,h2y:-116,f1x:-36,f2x:36},0,'io'],[45,{by:18,bx:32,tr:34,ts:1.04,hx:14,h1x:-6,h1y:-122,h2x:112,h2y:-130,h2r:-30,f1x:-40,f2x:50},'h2'],[100,{by:20,bx:18,tr:18,h1x:24,h1y:-126,h2x:56,h2y:-120,f1x:-38,f2x:40}]]],
+ overhand:['Overhand right','o!',[[110,{by:26,tr:-30,bx:-22,hx:-10,h1x:30,h1y:-130,h2x:-60,h2y:-150,h2r:-100,f1x:-50,f2x:40},0,'io'],[50,{by:24,bx:44,tr:36,ts:1.06,hx:18,h1x:20,h1y:-120,h2x:128,h2y:-118,h2r:10,f1x:-60,f2x:60},'h2'],[110,{by:24,bx:30,tr:24,h1x:30,h1y:-120,h2x:70,h2y:-100,f1x:-52,f2x:50}]]],
+ slipjab:['Slip and counter','',[[80,{by:34,bx:-14,tr:-26,hx:-24,hr:-20,h1x:20,h1y:-100,h2x:40,h2y:-96,f1x:-48,f2x:36},0,'io'],[40,{by:24,bx:24,tr:24,ts:1.02,hx:14,h1x:118,h1y:-124,h2x:30,h2y:-126,f1x:-40,f2x:44},'h1'],[80,{by:20,h1x:50,h1y:-128,h2x:50,h2y:-120,f1x:-38,f2x:36}]]],
+ // ---- freedom: parkour as a fighting style
+ flowkick:['Cartwheel kick','!',[[90,{by:22,tr:20,h1x:-20,h1y:-90,h2x:40,h2y:-70,f1x:-44,f2x:34},0,'io'],[100,{fl:-1,by:-14,ly:30,tr:-40,ts:1.05,h1x:-30,h1y:-170,h2x:30,h2y:-176,f1x:-30,f1y:-90,f2x:50,f2y:-100},0,'lin'],[45,{fl:1,by:-10,ly:40,tr:-52,h1x:-60,h1y:-150,h2x:-20,h2y:-130,f1x:-60,f1y:-30,f2x:128,f2y:-130,f2r:-30},'f2','lin'],[110,{by:12,ly:0,tr:-16,h1x:-20,h1y:-110,h2x:30,h2y:-104,f1x:-34,f2x:44,f2y:-30}]]],
+ vault:['Shoulder vault kick','od!',[[80,{by:20,tr:20,h1x:50,h1y:-100,h2x:70,h2y:-100,f1x:-40,f2x:40},0,'io'],[110,{by:-6,ly:30,tr:60,ts:.92,h1x:100,h1y:-60,h2x:112,h2y:-66,f1x:-50,f1y:-110,f2x:-20,f2y:-130},0,'lin'],[45,{by:-16,ly:60,tr:70,hx:20,hr:20,h1x:110,h1y:-50,h2x:122,h2y:-56,f1x:-30,f1y:-150,f2x:98,f2y:-112,f2r:70},'f2','in'],[120,{by:30,ly:0,tr:30,h1x:50,h1y:-80,h2x:60,h2y:-80,f1x:-44,f2x:44}]]],
+ rollstrike:['Roll elbow','u',[[90,{by:44,ts:.76,tr:46,hx:24,h1x:40,h1y:-40,h2x:60,h2y:-30,f1x:-50,f2x:40},0,'io'],[100,{by:46,ts:.74,tr:90,bx:20,hx:30,hr:30,h1x:60,h1y:-10,h2x:50,h2y:-6,f1x:-30,f2x:10},0,'lin'],[45,{by:4,ly:20,bx:30,tr:-24,ts:1.14,hx:6,h1x:20,h1y:-150,h2x:90,h2y:-176,h2r:-80,f1x:-30,f1y:-26,f2x:30,f2y:-40},'h2','lin'],[110,{by:10,tr:-10,h1x:-20,h1y:-120,h2x:40,h2y:-110,f1x:-34,f2x:40}]]]};
+for(const k in M){const [n,fl,a]=M[k];ANIM[k]=SEQ[k]=a;NAME[k]=n;FLAG[k]=fl}
+const S={ // name, power, speed, buttons J K L U O H, command moves, combos, stance, block
+ sepak:['Sepak Takraw',3,5,'dink serve sweep volley spike scissor','serve scissor sidekick flip','Rally:JJJ:dink dink serve|Block Party:KKU:serve volley spike|Over the Net:LLO:sweep scissor spike',
+  s=>({by:14+Math.sin(s*6)*3,tr:-6,h1x:10,h1y:-110,h2x:34,h2y:-100,f1x:-30,f2x:36,f2y:-16-Math.abs(Math.sin(s*5))*14}),{by:12,tr:-8,h1x:26,h1y:-128,h2x:44,h2y:-124,f1x:-30,f2x:30,f2y:-8}],
+ streetbox:['Street Boxing',4,4,'jab cross bodyblow uppercut overhand hook','elbow headbutt slipjab backfist','Bare Knuckle:JJJ:jab cross hook|Alley Rush:KKK:slipjab bodyblow overhand|Last Word:LLU:bodyblow hook uppercut',
+  s=>{const b=Math.sin(s*4);return{by:20+Math.abs(b)*4,tr:18+b*5,hx:10,h1x:40,h1y:-128,h2x:56,h2y:-118,f1x:-40,f2x:34}},{by:24,tr:20,h1x:42,h1y:-140,h1r:-70,h2x:50,h2y:-134,h2r:-80,f1x:-40,f2x:34}],
+ freedom:['Freedom',3,5,'jab flowkick sweep rollstrike vault hurricane','dropkick risingk flip sidekick','Free Flow:JKJ:jab flowkick hurricane|Wall Run:LLL:sweep vault flip|Parkour:KKU:flowkick rollstrike vault',
+  s=>{const a=Math.sin(s*3),b=Math.abs(Math.sin(s*6));return{bx:a*10,by:12-b*6,tr:a*10,h1x:14+a*8,h1y:-96,h2x:50-a*8,h2y:-104,f1x:-34+a*10,f1y:-b*10,f2x:36+a*10,f2y:-b*6}},{by:20,tr:6,bx:-6,h1x:30,h1y:-116,h2x:46,h2y:-110,f1x:-38,f2x:34}]};
+for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
+ SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
+CAST.push(['Kuya Sipa','sepak','#d99a6c','#d62828','#ffd23f','#d99a6c','#f4f4f4','#1b1035','band'],['Mang Suntok','streetbox','#b9784a','#3a3a44','#e8e8e8','#f0e6c8','#222','#1b1035','short'],
+ ['Laya','freedom','#c98a5c','#f4f4f4','#27d8ff','#c98a5c','#ff8a1f','#1b1035','afro']);
+castCache=null;
+})();
+
 // ---------- Air combat, chase combos (vanish, drag and smash, sky chase, meteor rush) and attack clashes ----------
 // It hooks into the HUD, input and round code that load after this file, so it waits for them before starting.
 (function install(){
@@ -312,7 +346,10 @@ const DATA={
  samurai:D('Kage Iai|Blade Furrow|Ascending Swallow|Thousand Cuts','slash kiriage smash'),
  jiujitsu:D('Back Take|Guard Drag|Flying Armbar|Rolling Chaos','palm knee seoi'),
  jujutsu:D('Cursed Step|Domain Drag|Black Ascent|Spark Barrage','echofist uppercut sparkfist'),
- streetball:D('Ankle Vanish|Full Court Drag|Alley Climb|Fast Break','crossover flip dunk')};
+ streetball:D('Ankle Vanish|Full Court Drag|Alley Climb|Fast Break','crossover flip dunk'),
+ sepak:D('Rattan Vanish|Net Drag|Overhead Climb|Rally Storm','scissor volley spike'),
+ streetbox:D('Slip Vanish|Alley Drag|Uppercut Lift|Corner Mauler','hook overhand uppercut'),
+ freedom:D('Vault Vanish|Wall Drag|Roof Run|Free Fall','flowkick vault flip')};
 
 const RUSH_KEYS=['JJL','KJK','JLK','LKJ'],RUSH_TYPE=['vanish','drag','sky','meteor'];
 const AIR_KEYS=['JJJL','JKKL','KKJK'];
