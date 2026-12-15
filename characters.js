@@ -145,8 +145,13 @@ function boostFist(f){const t=FXT*.001,x0=X.h2x,y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,f
  if(ph<.18){const q=ph/.18;g.globalAlpha=1-q;g.strokeStyle='#ffffff';g.lineWidth=3*(1-q)+.5;g.beginPath();g.arc(x,y,20+q*48,0,6.283);g.stroke()}
  g.restore()}
 function trailCols(f){const S=f.set,k=f.alt?1:0,C=S.cc||(S.cc={});if(!C[k]){const fl=f.alt?'hue-rotate(150deg) ':'';try{C[k]={h:spriteCol(tint('hand',fl,S)),f:spriteCol(tint('foot',fl,S))}}catch(e){C[k]={h:'#4aa8ff',f:'#4aa8ff'}}}return C[k]}
-function bakeOutline(a,c,ol,sh=SH){const t=document.createElement('canvas'),p=12;t.width=a.width;t.height=a.height;const q=t.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle=inkOf(a);q.fillRect(0,0,a.width,a.height);
- c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');if(ol)for(let i=0;i<16;i++)x.drawImage(t,p+Math.cos(i*Math.PI/8)*11,p+Math.sin(i*Math.PI/8)*11);x.drawImage(sh?shade(a):a,p,p);return c}
+// the outline is hard-edged: whole pixels only, no smoothing and no soft edge
+function bakeOutline(a,c,ol,sh=SH){const T=8,p=12,t=document.createElement('canvas');t.width=a.width;t.height=a.height;const q=t.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle=inkOf(a);q.fillRect(0,0,a.width,a.height);
+ c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ if(ol){for(let i=0;i<24;i++){const an=i*Math.PI/12;x.drawImage(t,p+Math.round(Math.cos(an)*T),p+Math.round(Math.sin(an)*T))}
+  // every pixel of the outline is either fully there or not there
+  try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>96?255:0;x.putImageData(d,0,0)}catch(e){}}
+ x.drawImage(sh?shade(a):a,p,p);return c}
 function outline(k){delete out.cc;for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
 pick('head');outAll();
@@ -240,8 +245,8 @@ const CAST=[['Totoy','brawler','#e8a878','#e03a3a','#fff','#7a4a2a','#333','#1b1
  ['Ate Joy','wingchun','#f0bc8c','#2a7f8f','#fff','#f0bc8c','#222','#1b1035','bun'],['El Kidlat','lucha','#c98a5c','#e03a3a','#ffd400','#ffd400','#2451c9','#2451c9','mask']];
 const eyeFor=n=>EYES[[...n].reduce((s,ch)=>s+ch.charCodeAt(0),0)%EYES.length];
 function castSet([name,style,skin,shirt,trim,glove,shoe,hair,top]){const set={tc:{}},o={skin,shirt,trim,glove,shoe,hair,top,eye:eyeFor(name)};
- const A=ASSETS[style];
- for(const k in P){if(A&&A[k]){set[k]=bakeOutline(A[k],document.createElement('canvas'),A.cfg.outline!==false,A.cfg.shade!==false&&SH);continue}
+ const A=ASSETS[style],D=ASSETS.default;
+ for(const k in P){const F=A&&A[k]?A:D&&D[k]?D:null;if(F){set[k]=bakeOutline(F[k],document.createElement('canvas'),F.cfg.outline!==false,F.cfg.shade!==false&&SH);continue}
   const c=mk(k);paintPart(k,c,o);
   set[k]=bakeOutline(c,document.createElement('canvas'),1)}return set}
 // head and shoulders, for the roster tiles
@@ -253,12 +258,14 @@ async function heroEntry(h){const set={tc:{}},style=ST[h.style]?h.style:'brawler
  for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)fitPart(c.getContext('2d'),im,c);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),1)}
  return{name:h.name||'Unnamed',style,set,img:face(set,style)}}
 // ---------- your own PNG art ----------
-// assets/characters/<style>/  head.png  eyes.png  hair.png  hair_back.png (optional)  torso.png  hand.png  feet.png  config.json (optional)
-// <style> is the fighting style key (brawler, boxer, karate, muay ...). A folder named "default" replaces the Fighter Lab starting art.
-// Any file you leave out falls back to the built-in drawing. head + eyes + hair (+ hair_back) are stacked, so draw them on the same canvas size.
+// assets/characters/<style>/  head.png  face.png  torso.png  hand.png  feet.png  config.json (optional)
+// head.png is the head with its hair, face.png is drawn over it (eyes, mouth, brows): draw both on the same canvas size.
+// <style> is the fighting style key (brawler, boxer, karate, muay ...).
+// assets/characters/default/ is the global set: any file a style folder leaves out is taken from it, and it also replaces the Fighter Lab starting art.
+// A file missing from both falls back to the built-in drawing. (The older eyes.png, hair.png and hair_back.png still load too.)
 async function loadFolder(name){
  const get=async(...f)=>{for(const n of f){const im=await imgFrom(ASSET_DIR+name+'/'+n+'.png');if(im)return im}return null};
- const L={back:await get('hair_back','hairback'),head:await get('head'),eyes:await get('eyes'),hair:await get('hair'),torso:await get('torso'),hand:await get('hand'),foot:await get('feet','foot')},raw={};
+ const L={back:await get('hair_back','hairback'),head:await get('head'),eyes:await get('face','eyes'),hair:await get('hair'),torso:await get('torso'),hand:await get('hand'),foot:await get('feet','foot')},raw={};
  const put=(k,...ims)=>{ims=ims.filter(Boolean);if(!ims.length)return;const c=mk(k),q=c.getContext('2d'),b=ims[0],s=Math.min(c.width/b.width,c.height/b.height);
   for(const im of ims)q.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);raw[k]=c};
  put('head',L.back,L.head,L.eyes,L.hair);put('torso',L.torso);put('hand',L.hand);put('foot',L.foot);

@@ -27,8 +27,9 @@ function camUpdate(dt){const A=P1.p,B=BOT.p,U=ULT&&ULT.f;
  else if(b.h){z=z0*1.16;yaw=CAMD.swing*.8}                                                    // every hit: swing round and punch in
  pit-=.24*clampC(height/260,0,1);                                                              // launched into the air: tilt to follow
  pit=clampC(pit,.42,PITCH);z*=1+(fin>=0?CAMD.kick*.3:CAMD.kick);
+ const lim=AREA.x*.9,lz0=AREA.back*.85,lz1=AREA.front*.85;       // never drift out to the very edge of the arena
  const k=Math.min(1,dt*.009);
- cam.mx+=(ax+(ox-ax)*w-cam.mx)*k;cam.mz+=(az+(oz-az)*w-cam.mz)*k;
+ cam.mx+=(clampC(ax+(ox-ax)*w,-lim,lim)-cam.mx)*k;cam.mz+=(clampC(az+(oz-az)*w,lz0,lz1)-cam.mz)*k;
  cam.z+=(z-cam.z)*Math.min(1,dt*.011);
  cam.a=(cam.a||0)+(yaw-(cam.a||0))*Math.min(1,dt*.006);
  cam.p=(cam.p==null?PITCH:cam.p)+(pit-(cam.p==null?PITCH:cam.p))*Math.min(1,dt*.006)}
@@ -204,7 +205,7 @@ function build(){if(!window.THREE)return;if(!T3){try{T3=new THREE.WebGLRenderer(
  SC3.add(new THREE.HemisphereLight(night?'#8fa0ff':'#e8f2ff','#6b5238',night?.6:stage=='beach'?.5:.7));SUN=new THREE.DirectionalLight(night?'#aebcff':stage=='court'?'#ffbd7a':'#fff0c8',night?.55:stage=='beach'?.55:.75);SUN.position.set(-500,800,-250);SUN.castShadow=true;const sc=SUN.shadow.camera;sc.left=sc.bottom=-900;sc.right=sc.top=900;sc.far=2500;SUN.shadow.mapSize.set(HQ?2048:1024,HQ?2048:1024);SUN.shadow.bias=-.0008;SC3.add(SUN);
  const gm=mesh(SC3,new THREE.PlaneGeometry(2400,2400),new THREE.MeshLambertMaterial({map:floorTex()}),0,0,0);gm.rotation.x=-Math.PI/2;gm.castShadow=false;
  const bgm=mesh(SC3,new THREE.PlaneGeometry(16000,16000),{beach:'#1f8fc4',rooftop:'#16122e'}[stage]||BASE[stage],0,-1,0);bgm.rotation.x=-Math.PI/2;bgm.castShadow=bgm.receiveShadow=false;
- const put=(x,z,fn,i=0,ry=Math.atan2(-x,-z))=>{const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=ry;fn(p,i);if(!p.userData.sway)fuse(p);SC3.add(p);props.push(p)};
+ const put=(x,z,fn,i=0,ry=Math.atan2(-x,-z))=>{const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=ry;fn(p,i);fuse(p);SC3.add(p);props.push(p)};
  // litter on the ground
  const litter=new THREE.Group();for(let i=0;i<(HQ?170:50);i++){const x=rnd(-760,760),z=rnd(-640,420);if(Math.abs(x)<AREA.x&&z>AREA.back&&z<AREA.front&&i%3)continue;if(stage=='lote'&&i%2)for(let j=0;j<4;j++){const b=box(litter,2.5,rnd(8,20),2.5,'#5f9a3c',x+j*4,0,z+j%2*4);b.rotation.z=rnd(-.3,.3)}else ball(litter,rnd(1.5,4),stage=='beach'?pickC(['#fff','#f4a6a0','#b9996a']):'#8d877d',x,1.5,z)}fuse(litter);SC3.add(litter);
  // what stands behind the walls
@@ -232,7 +233,7 @@ function draw3d(now){if(!T3)return;const size=HQ?Math.min(1.5,1600/W):Math.min(1
 // soft contact shadow so fighters sit on the floor
 function groundShadows(){g.save();for(const f of [P1,BOT]){const S=f.scr;if(!S)continue;const k=Math.max(.4,1-(f.y||0)/400);g.fillStyle=`rgba(30,15,5,${.38*k})`;g.beginPath();g.ellipse(S.x,S.gy,52*S.sc*k,15*S.sc*k,0,0,7);g.fill()}g.restore()}
 // redraws the walls and props standing nearer the camera than a fighter, so they cover that fighter
-function occlude(){if(!T3||!WORLD)return;const sa=Math.sin(cam.a||0),ca=Math.cos(cam.a||0),dep=(x,z)=>(x-cam.mx)*sa+(z-cam.mz)*ca,bg=SC3.background,all=[...SC3.children,...WORLD.children],was=all.map(o=>o.visible);
+function occlude(){if(!T3||!WORLD)return;if(Math.abs(cam.a||0)>.04||(cam.p!=null&&cam.p<PITCH-.04))return;const sa=Math.sin(cam.a||0),ca=Math.cos(cam.a||0),dep=(x,z)=>(x-cam.mx)*sa+(z-cam.mz)*ca,bg=SC3.background,all=[...SC3.children,...WORLD.children],was=all.map(o=>o.visible);
  SC3.background=null;T3.setClearColor(0,0);T3.shadowMap.autoUpdate=false;
  for(const f of [P1,BOT]){const fz=dep(f.p.x,f.p.z)+14,S=f.scr,front=WORLD.children.filter((o,i)=>was[SC3.children.length+i]&&!o.userData.bit&&dep(o.position.x,o.position.z)>fz&&Math.abs(proj(o.position.x,o.position.z).x-S.x)<200*S.sc);if(!front.length)continue;
   for(const o of SC3.children)o.visible=o===WORLD||!!o.isLight;for(const o of WORLD.children)o.visible=front.includes(o);

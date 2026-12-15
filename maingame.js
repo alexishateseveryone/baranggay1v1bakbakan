@@ -175,8 +175,8 @@ function demoLogic(dt){P1.iv=BOT.iv=null;
  areaStep(P1,dt,BOT);areaStep(BOT,dt,P1)}
 // title screen: cinematic camera, a new shot every 6s (orbit, push-in, wide sweep)
 function demoCam(now){const t=now/1000,n=(t/6|0)%3,u=t/6%1,e=u*u*(3-2*u);
- Object.assign(cam,{mx:(P1.p.x+BOT.p.x)/2,mz:(P1.p.z+BOT.p.z)/2,ox:0,oy:0,a:n==0?-.6+e*1.2:n==1?.35-e*.15:.7-e*1.4,z:n==0?1:n==1?.9+e*.45:.82+e*.1})}
-function demoHud(){if(R_.ph=='ko'){g.setTransform(st.width/W,0,0,st.height/H,0,0);txt('K.O.',W/2,H*.34,40,'#ffd400')}}
+ Object.assign(cam,{mx:(P1.p.x+BOT.p.x)/2,mz:(P1.p.z+BOT.p.z)/2,ox:document.body.dataset.menu!='full'&&innerWidth>=innerHeight?-W*.22:0,oy:document.body.dataset.menu!='full'&&innerWidth<innerHeight?-H*.2:0,a:n==0?-.6+e*1.2:n==1?.35-e*.15:.7-e*1.4,z:.72*(n==0?1:n==1?.9+e*.25:.85+e*.1)})}
+function demoHud(){if(R_.ph=='ko'){g.setTransform(st.width/W,0,0,st.height/H,0,0);txt('K.O.',W/2+cam.ox,H*.34,40,'#ffd400')}}
 let prev=performance.now();
 function loop(now){if(now-prev<13){requestAnimationFrame(loop);return}const real=Math.min(33,now-prev);prev=now;if(!paused&&freeze<=0)FXT+=real;const dt=paused?0:real*(R_.ph=='ko'?.4:1);
  if(mode=='select')drawSelect(now,real);
