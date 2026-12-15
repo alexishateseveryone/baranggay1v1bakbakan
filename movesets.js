@@ -89,7 +89,7 @@ const ANIM={
  // straight leg to the sky, then the heel drops like an axe
  axe:[[110,{tr:-24,ly:14,by:-10,f1x:-26,f2x:48,f2y:-212,f2r:-95,h1x:-62,h1y:-118,h2x:20,h2y:-106},0,'io'],[70,{tr:26,by:20,bx:22,hx:12,f1x:-36,f2x:112,f2y:-4,f2r:25,h1x:-58,h1y:-92,h2x:36,h2y:-92},'f2','in'],[100,{tr:30,by:26,bx:22,f1x:-36,f2x:110,f2y:0,h1x:-50,h1y:-90,h2x:34,h2y:-88}]],
  // real backflip: the kicking foot leads the whole body over
- flip:[[90,{by:38,ts:.76,tr:24,h1x:-40,h1y:-60,h2x:20,h2y:-60,f1x:-30,f2x:26},0,'io'],[75,{by:-16,ly:58,rz:-75,tr:-20,h1x:-60,h1y:-120,h2x:-20,h2y:-140,f1x:6,f1y:-40,f2x:86,f2y:-168,f2r:-90},'f2'],[90,{ly:100,rz:-205,h1x:-20,h1y:-90,h2x:20,h2y:-90,f1x:-20,f1y:-60,f2x:40,f2y:-80},0,'lin'],[110,{ly:8,by:24,rz:-360,h1x:-50,h1y:-120,h2x:44,h2y:-110,...g0},0,'lin']],
+ flip:[[100,{by:40,ts:.78,tr:22,h1x:-40,h1y:-60,h2x:20,h2y:-60,f1x:-34,f2x:28},0,'io'],[70,{by:-10,ly:44,rz:-40,tr:-10,ts:1.1,h1x:-50,h1y:-110,h2x:-20,h2y:-120,f1x:-10,f1y:-20,f2x:50,f2y:-110,f2r:-40},0,'lin'],[55,{by:-14,ly:80,rz:-110,tr:-8,ts:1.1,h1x:-40,h1y:-100,h2x:-10,h2y:-110,f1x:-14,f1y:-60,f1r:30,f2x:98,f2y:-168,f2r:-90},'f2','lin'],[70,{by:-8,ly:92,rz:-210,ts:1.04,h1x:-30,h1y:-80,h2x:10,h2y:-80,f1x:-20,f1y:-60,f2x:40,f2y:-70},0,'lin'],[70,{by:0,ly:58,rz:-310,ts:1,h1x:-30,h1y:-90,h2x:20,h2y:-90,f1x:-30,f1y:-40,f2x:34,f2y:-40},0,'lin'],[110,{by:26,ts:.88,ly:0,rz:-360,tr:14,h1x:-40,h1y:-80,h2x:30,h2y:-80,f1x:-38,f2x:34},0,'io']],
  // spinning in the air, two kicks
  hurricane:[[80,{fl:-1,by:14,h1x:-40,h1y:-120,h2x:30,h2y:-130,f1x:-20,f2x:20,f2y:-40},0,'io'],[55,{fl:1,ly:44,tr:-22,h1x:-70,h1y:-124,h2x:-10,h2y:-112,f1x:-18,f1y:-44,f2x:126,f2y:-104,f2r:-10},'f2','lin'],[60,{fl:-1,ly:58,tr:-16,h1x:-30,h1y:-140,h2x:30,h2y:-140,f1x:-16,f1y:-52,f2x:64,f2y:-70},0,'lin'],[55,{fl:1,ly:46,tr:-24,h1x:-70,h1y:-110,h2x:-10,h2y:-100,f1x:-18,f1y:-40,f2x:132,f2y:-116,f2r:-10},'f2','lin'],[80,{fl:-.4,ly:10,by:12,h1x:-40,h1y:-110,h2x:30,h2y:-120,...g0},0,'lin']],
  // flying knee, body straight as a rocket
@@ -142,20 +142,21 @@ function atkPose(f,pb){const A=f.atk,fr=[pb];for(const [d,p] of A.def)fr.push(p=
   // no smear during wind-up or recovery
   A.smear=A.def[i][4]!='io'&&!!A.def[i][1]&&A.def[i][1]!='H';
   if(!A.def[i][1]&&Math.abs(a.rz)>180)a={...a,rz:a.rz-360*Math.sign(a.rz)};KEYS.forEach(k=>o[k]=a[k]+(b[k]-a[k])*e);return o}
-  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer|spike|vault|yami)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
+  if(j&&!A.hit[i]){A.hit[i]=1;A.done=1;A.more=A.def.slice(i+1).some(d=>d[2]);if(/^(stomp|elbowdrop|smash|axe|hammer|spike|vault|yami|smashkick)$/.test(m)&&!f.y){const r=resolve(fr[i+1]),k=f.scr.dir*(r[j[0]+(j[1]||'')+'x']+14);smashGround(f.p.x+(mode=='play'?k:k*.8),f.p.z,m=='smash'||m=='axe'?.55:.7);shake=Math.max(shake,12)}hit(f,fr[i+1],j,m,fr[i])}
   if(A.done&&A.q!=null&&!A.fin&&A.n!='special'){const q=A.q;f.atk=null;start(f,q);return pb}t-=d}
  f.atk=null;return pb}
 function start(f,i,cmd){if(i==6&&mode=='play'&&!train){if(f.meter<100)return;f.meter=0}
- f.chain.push(LET[i]);f.ct=700;const seq=f.chain.join(''),sig=SIG[f.style].find(s=>s[1]==seq),n=sig?'finisher':cmd||mv(f,i);
+ f.chain.push(LET[i]);f.ct=700;const seq=f.chain.join(''),sig=SIG[f.style].find(s=>s[1]==seq),n=sig?'finisher':cmd||(f.style=='freedom'&&i==2?['downkick','facekick','straightkick'][Math.min(3,/L+$/.exec(seq)[0].length)-1]:mv(f,i));
  f.atk={n,def:i==6?[]:frames(sig?sig[2].split(' '):[n]),t:0,hit:{},fin:!!sig};if(i!=6)swingSfx();
  const c=sig?sig[0]:COMBOS[seq]||(cmd&&NAME[cmd]);if(c){f.banner=c.toUpperCase();f.bt=1200}
- if(sig){f.vx=170;beep(520,.16,'sawtooth')}else if(cmd&&/elbow|tackle|dpalm|dropkick|sidekick|abaniko|headbutt/.test(cmd))f.vx=260;
+ if(sig){f.vx=170;beep(520,.16,'sawtooth')}else if(n=='flowhand')f.vx=190;else if(n=='flowcombo')f.vx=210;else if(n=='downkick'||n=='facekick')f.vx=170;else if(n=='straightkick')f.vx=210;else if(n=='spinkick')f.vx=200;else if(n=='slipbody'){f.safe=Math.max(f.safe||0,230);f.vx=150}else if(cmd&&/elbow|tackle|dpalm|dropkick|sidekick|abaniko|headbutt/.test(cmd))f.vx=260;
  if(i==6){f.chain=[];beginUlt(f)}}
 // i is the button (0-7), dir is 1 toward the opponent, -1 away, 0 neutral
 function attack(f,i,dir=0,auto=0){if(ULT&&!auto)return;if(f.stun>0||f.state||f.hp<=0||(f.blk&&mode=='play'))return;
  if(f.y>0){if(f.atk||i>5)return;const n=/kick|knee|sweep|house|dive|axe|flip|stomp|hurricane/.test(mv(f,i))?'dive':'jpunch';f.chain=[];f.atk={n,def:frames([n]),t:0,hit:{}};return}
  const A=f.atk;if(A){if(i!=7&&canChain(f,A,LET[i]))A.q=i;return}f.chain=[];f.ct=0;start(f,i,cmdMove(f,i,dir))}
 function canChain(f,A,L){if(A.n=='special'||A.fin||A.n=='throw'||f.chain.length>=7)return false;const seq=f.chain.join('')+L;
+ if(f.style=='freedom'&&L=='L'&&/L$/.test(f.chain.join(''))&&!/LLL$/.test(f.chain.join('')))return true;
  if(SIG[f.style].some(s=>s[1].startsWith(seq))||Object.keys(COMBOS).some(c=>c.startsWith(seq)))return true;
  if((FLAG[A.n]||'').includes('d'))return false;return L=='J'?f.chain.length<2:!f.chain.includes(L)}
 function playString(f,keys){if(f.atk||f.auto.length)return;f.blk=0;f.pv=null;f.auto=[...keys].map(c=>LET.indexOf(c))}
@@ -286,14 +287,30 @@ const M={
  // ---- freedom: parkour as a fighting style
  flowkick:['Cartwheel kick','!',[[90,{by:22,tr:20,h1x:-20,h1y:-90,h2x:40,h2y:-70,f1x:-44,f2x:34},0,'io'],[100,{fl:-1,by:-14,ly:30,tr:-40,ts:1.05,h1x:-30,h1y:-170,h2x:30,h2y:-176,f1x:-30,f1y:-90,f2x:50,f2y:-100},0,'lin'],[45,{fl:1,by:-10,ly:40,tr:-52,h1x:-60,h1y:-150,h2x:-20,h2y:-130,f1x:-60,f1y:-30,f2x:128,f2y:-130,f2r:-30},'f2','lin'],[110,{by:12,ly:0,tr:-16,h1x:-20,h1y:-110,h2x:30,h2y:-104,f1x:-34,f2x:44,f2y:-30}]]],
  vault:['Shoulder vault kick','od!',[[80,{by:20,tr:20,h1x:50,h1y:-100,h2x:70,h2y:-100,f1x:-40,f2x:40},0,'io'],[110,{by:-6,ly:30,tr:60,ts:.92,h1x:100,h1y:-60,h2x:112,h2y:-66,f1x:-50,f1y:-110,f2x:-20,f2y:-130},0,'lin'],[45,{by:-16,ly:60,tr:70,hx:20,hr:20,h1x:110,h1y:-50,h2x:122,h2y:-56,f1x:-30,f1y:-150,f2x:98,f2y:-112,f2r:70},'f2','in'],[120,{by:30,ly:0,tr:30,h1x:50,h1y:-80,h2x:60,h2y:-80,f1x:-44,f2x:44}]]],
- rollstrike:['Roll elbow','u',[[90,{by:44,ts:.76,tr:46,hx:24,h1x:40,h1y:-40,h2x:60,h2y:-30,f1x:-50,f2x:40},0,'io'],[100,{by:46,ts:.74,tr:90,bx:20,hx:30,hr:30,h1x:60,h1y:-10,h2x:50,h2y:-6,f1x:-30,f2x:10},0,'lin'],[45,{by:4,ly:20,bx:30,tr:-24,ts:1.14,hx:6,h1x:20,h1y:-150,h2x:90,h2y:-176,h2r:-80,f1x:-30,f1y:-26,f2x:30,f2y:-40},'h2','lin'],[110,{by:10,tr:-10,h1x:-20,h1y:-120,h2x:40,h2y:-110,f1x:-34,f2x:40}]]]};
+ rollstrike:['Roll elbow','u',[[90,{by:44,ts:.76,tr:46,hx:24,h1x:40,h1y:-40,h2x:60,h2y:-30,f1x:-50,f2x:40},0,'io'],[100,{by:46,ts:.74,tr:90,bx:20,hx:30,hr:30,h1x:60,h1y:-10,h2x:50,h2y:-6,f1x:-30,f2x:10},0,'lin'],[45,{by:4,ly:20,bx:30,tr:-24,ts:1.14,hx:6,h1x:20,h1y:-150,h2x:90,h2y:-176,h2r:-80,f1x:-30,f1y:-26,f2x:30,f2y:-40},'h2','lin'],[110,{by:10,tr:-10,h1x:-20,h1y:-120,h2x:40,h2y:-110,f1x:-34,f2x:40}]]],
+ // ---- freedom v2: clean, readable strikes. J hands, K hand+foot, U spin kick, O ground smash, H dodge body blow, L double flying kick
+ // J: lead jab, then the rear hand follows with a hip turn (fast 1-2)
+ flowhand:['Flow strike','',[[60,{by:6,bx:-4,tr:-6,h1x:24,h1y:-132,h2x:22,h2y:-130,f1x:-36,f2x:30},0,'io'],[34,{bx:14,tr:8,hx:8,h1x:18,h1y:-134,h2x:124,h2y:-132,h2r:0,f1x:-36,f2x:44},'h2'],[34,{by:6,bx:28,tr:26,ts:.94,hx:16,h1x:138,h1y:-122,h1r:0,h2x:10,h2y:-120,f1x:-30,f1y:-12,f1r:35,f2x:54},'h1'],[70,{bx:12,tr:6,h1x:30,h1y:-130,h2x:46,h2y:-128,f1x:-34,f2x:40}]]],
+ // K: palm strike, then the back foot steps up and snaps a kick into the chest
+ flowcombo:['Hand-foot combo','',[[75,{by:10,bx:-8,tr:-10,h1x:-30,h1y:-112,h2x:30,h2y:-126,f1x:-36,f2x:30},0,'io'],[40,{by:8,bx:12,tr:10,hx:8,h1x:-34,h1y:-110,h2x:118,h2y:-126,h2r:-90,f1x:-38,f2x:40},'h2'],[45,{by:6,bx:6,tr:-6,h1x:-40,h1y:-120,h2x:36,h2y:-118,f1x:-38,f2x:22,f2y:-84,f2r:30},0,'io'],[48,{bx:20,tr:-24,hx:-14,h1x:-62,h1y:-122,h2x:18,h2y:-116,f1x:-40,f2x:134,f2y:-88,f2r:-75},'f2'],[95,{by:8,tr:-8,h1x:-24,h1y:-116,h2x:34,h2y:-120,f1x:-34,f2x:44,f2y:-20}]]],
+ // U: turn your back, spin all the way round and whip the leg through at head height
+ spinkick:['Spin kick','!',[[85,{fl:-1,by:20,ts:.9,tr:-12,hx:-6,h1x:-44,h1y:-118,h2x:26,h2y:-130,f1x:-34,f2x:24,f2y:-34,f2r:20},0,'io'],[45,{fl:.05,by:6,ly:22,tr:-24,h1x:-70,h1y:-126,h2x:-20,h2y:-118,f1x:-24,f1y:-6,f1r:20,f2x:60,f2y:-96,f2r:-40},0,'lin'],[45,{fl:1,ly:26,bx:-4,tr:-36,hx:-22,h1x:-84,h1y:-110,h1r:-20,h2x:-56,h2y:-100,f1x:-26,f1y:-4,f2x:142,f2y:-110,f2r:-70},'f2','lin'],[110,{fl:.9,by:16,bx:10,tr:-6,ly:4,h1x:-30,h1y:-110,h2x:40,h2y:-118,f1x:-30,f2x:60,f2y:-24,f2r:20}]]],
+ // O: jump, raise the leg to the sky, then drop the heel into the floor so the ground cracks (heavy recovery)
+ smashkick:['Ground smash kick','od!',[[60,{by:30,ts:.82,tr:14,h1x:-40,h1y:-90,h2x:30,h2y:-90,f1x:-36,f2x:30},0,'io'],[110,{by:-14,ly:34,tr:-30,ts:1.1,hx:-10,hr:-10,h1x:-70,h1y:-150,h1r:-20,h2x:-44,h2y:-120,f1x:-26,f1y:-4,f2x:50,f2y:-216,f2r:-95},0,'io'],[55,{by:34,bx:20,tr:36,ts:.82,hx:16,hr:10,h1x:-60,h1y:-70,h2x:50,h2y:-80,f1x:-50,f2x:116,f2y:0,f2r:20},'f2','in'],[170,{by:38,bx:20,tr:38,ts:.8,hx:16,h1x:-50,h1y:-76,h2x:46,h2y:-84,f1x:-52,f2x:116,f2y:0,f2r:20}]]],
+ // H: slip back and under the attack (brief invincibility, see start()), then dig a body blow in from below
+ slipbody:['Slip body blow','',[[70,{by:46,bx:-24,ts:.78,tr:-26,hx:-26,hr:-24,h1x:-30,h1y:-70,h2x:26,h2y:-84,f1x:-52,f2x:44},0,'io'],[50,{by:52,bx:6,ts:.74,tr:18,hx:10,h1x:-10,h1y:-30,h2x:30,h2y:-100,f1x:-50,f2x:46},0,'io'],[42,{by:36,bx:34,tr:36,ts:.88,hx:22,h1x:112,h1y:-62,h1r:-20,h2x:20,h2y:-124,f1x:-44,f2x:54},'h1'],[85,{by:16,bx:22,tr:10,h1x:60,h1y:-132,h1r:-70,h2x:20,h2y:-118,f1x:-30,f2x:46}]]],
+ // L: crouch, launch, kick with the front leg, swap legs in mid-air and kick again
+ // L chain, no jumping: 1st press kicks down, 2nd kicks the face, 3rd is a straight push kick
+ downkick:['Down kick','',[[80,{by:6,tr:-10,hx:-4,h1x:-20,h1y:-112,h2x:36,h2y:-124,f1x:-36,f2x:34,f2y:-128,f2r:-20},0,'io'],[50,{by:12,bx:14,tr:14,ts:.97,hx:8,h1x:-44,h1y:-112,h2x:22,h2y:-116,f1x:-38,f2x:132,f2y:-36,f2r:-40},'f2','in'],[90,{by:10,bx:8,tr:6,h1x:-24,h1y:-114,h2x:36,h2y:-120,f1x:-34,f2x:44,f2y:-14}]]],
+ facekick:['Face kick','',[[70,{by:4,tr:-8,h1x:-24,h1y:-114,h2x:34,h2y:-126,f1x:-36,f2x:30,f2y:-110,f2r:-10},0,'io'],[48,{bx:6,tr:-22,hx:-12,hr:-8,h1x:-58,h1y:-122,h2x:10,h2y:-110,f1x:-36,f2x:130,f2y:-158,f2r:-80},'f2'],[90,{by:6,tr:-8,h1x:-26,h1y:-114,h2x:34,h2y:-120,f1x:-34,f2x:48,f2y:-40,f2r:20}]]],
+ straightkick:['Straight kick','!',[[90,{by:4,tr:-6,h1x:-20,h1y:-110,h2x:36,h2y:-130,f1x:-34,f2x:28,f2y:-86,f2r:30},0,'io'],[50,{bx:10,tr:-22,hx:-14,h1x:-56,h1y:-120,h2x:18,h2y:-118,f1x:-38,f2x:138,f2y:-84,f2r:-70},'f2'],[100,{by:4,tr:-8,h1x:-22,h1y:-116,h2x:34,h2y:-124,f1x:-34,f2x:44,f2y:-30,f2r:20}]]]};
 for(const k in M){const [n,fl,a]=M[k];ANIM[k]=SEQ[k]=a;NAME[k]=n;FLAG[k]=fl}
 const S={ // name, power, speed, buttons J K L U O H, command moves, combos, stance, block
  sepak:['Sepak Takraw',3,5,'dink serve sweep volley spike scissor','serve scissor sidekick flip','Rally:JJJ:dink dink serve|Block Party:KKU:serve volley spike|Over the Net:LLO:sweep scissor spike',
   s=>({by:14+Math.sin(s*6)*3,tr:-6,h1x:10,h1y:-110,h2x:34,h2y:-100,f1x:-30,f2x:36,f2y:-16-Math.abs(Math.sin(s*5))*14}),{by:12,tr:-8,h1x:26,h1y:-128,h2x:44,h2y:-124,f1x:-30,f2x:30,f2y:-8}],
  streetbox:['Street Boxing',4,4,'jab cross bodyblow uppercut overhand hook','elbow headbutt slipjab backfist','Bare Knuckle:JJJ:jab cross hook|Alley Rush:KKK:slipjab bodyblow overhand|Last Word:LLU:bodyblow hook uppercut',
   s=>{const b=Math.sin(s*4);return{by:20+Math.abs(b)*4,tr:18+b*5,hx:10,h1x:40,h1y:-128,h2x:56,h2y:-118,f1x:-40,f2x:34}},{by:24,tr:20,h1x:42,h1y:-140,h1r:-70,h2x:50,h2y:-134,h2r:-80,f1x:-40,f2x:34}],
- freedom:['Freedom',3,5,'jab flowkick sweep rollstrike vault hurricane','dropkick risingk flip sidekick','Free Flow:JKJ:jab flowkick hurricane|Wall Run:LLL:sweep vault flip|Parkour:KKU:flowkick rollstrike vault',
+ freedom:['Freedom',3,5,'flowhand flowcombo downkick flip smashkick slipbody','dropkick risingk spinkick sidekick','Free Flow:JJJ:flowhand flowcombo spinkick|Slip & Rip:JHK:slipbody flowcombo straightkick|Roof Run:ULO:flip facekick smashkick|Parkour:KKU:flowcombo downkick facekick|Tsunade Drop:KKO:flowcombo spinkick smashkick',
   s=>{const a=Math.sin(s*3),b=Math.abs(Math.sin(s*6));return{bx:a*10,by:12-b*6,tr:a*10,h1x:14+a*8,h1y:-96,h2x:50-a*8,h2y:-104,f1x:-34+a*10,f1y:-b*10,f2x:36+a*10,f2y:-b*6}},{by:20,tr:6,bx:-6,h1x:30,h1y:-116,h2x:46,h2y:-110,f1x:-38,f2x:34}]};
 for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
  SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
@@ -375,7 +392,7 @@ const DATA={
  streetball:D('Ankle Vanish|Full Court Drag|Alley Climb|Fast Break','crossover flip dunk'),
  sepak:D('Rattan Vanish|Net Drag|Overhead Climb|Rally Storm','scissor volley spike'),
  streetbox:D('Slip Vanish|Alley Drag|Uppercut Lift|Corner Mauler','hook overhand uppercut'),
- freedom:D('Vault Vanish|Wall Drag|Roof Run|Free Fall','flowkick vault flip'),
+ freedom:D('Vault Vanish|Wall Drag|Roof Run|Free Fall','flowcombo spinkick smashkick'),
  oni:D('Gou Blink|Demon Drag|Shoryu Ascent|Raging Barrage','jab shoryu hammer'),
  claw:D('Crimson Blink|Flame Drag|Oniyaki Ascent|Orochi Storm','claw oniyaki hammer')};
 

@@ -71,15 +71,16 @@ async function openSelect(t,pickedMine=0,watch){train=t;
  if(watch!=null)watchSel=watch;else if(mode!='play')watchSel=0;
  const n=++selN;full_();document.activeElement.blur();closeHall();outAll();
  const mine={name:$('nm').value||'You',style:myStyle,set:out,img:face(out,myStyle)};
- const saved=await Promise.all(heroes.map((h,i)=>h&&i!=slot?heroEntry(h).then(e=>(e.hero=h,e)):null).filter(Boolean));if(n!=selN)return;
- LIST=[mine,...castList(),{random:1,name:'Random'},...saved];
+ const saved=await Promise.all(heroes.map((h,i)=>h&&(!pickedMine||i!=slot)?heroEntry(h).then(e=>(e.hero=h,e)):null).filter(Boolean));if(n!=selN)return;
+ const co=castList().map(castOpen);if(!co.some(Boolean))co[0]=1;
+ LIST=[...(pickedMine?[mine]:[]),...castList().map((e,i)=>co[i]?e:{random:1,locked:1,name:'???'}),{random:1,name:'Random'},...saved];
  setMode('select');const box=$('roster');box.innerHTML='';
  LIST.forEach((e,i)=>{const b=document.createElement('button');b.setAttribute('role','option');b.setAttribute('aria-label',e.name);
   if(e.random){const q=document.createElement('span');q.className='q';q.textContent='?';b.append(q)}else{const im=new Image();im.src=e.img;im.alt='';b.append(im)}
-  const s=document.createElement('small');s.textContent=i?e.name:'★ '+e.name;b.append(s);
+  const s=document.createElement('small');s.textContent=e.name;if(e.locked)b.classList.add('paid');b.append(s);
   b.onpointerenter=ev=>{if(ev.pointerType=='mouse')hover(i)};b.onclick=()=>{if(cursor!=i)hover(i);else confirmPick()};box.append(b)});
  buildPages();
- PV[0].key=PV[1].key=null;PV[1].locked=0;clearGround();fx=[];side=pickedMine?1:0;pickI=[0,1+(Math.random()*CAST.length|0)];hover(pickI[side]);tvReset()}
+ PV[0].key=PV[1].key=null;PV[1].locked=0;clearGround();fx=[];side=pickedMine?1:0;const f0=LIST.findIndex(e=>!e.random);pickI=[f0,Math.min(LIST.length-1,f0+1+(Math.random()*CAST.length|0))];hover(pickI[side]);tvReset()}
 function hover(i){const moved=i!==cursor;cursor=pickI[side]=i;showSel();showPage(i/PER|0);beep(660,.04);if(moved&&mode=='select')tvCut('push',side)}
 const step=d=>hover(((cursor+d)%LIST.length+LIST.length)%LIST.length);
 // up and down move one row in the grid (left and right are handled with the other game keys)
@@ -88,20 +89,21 @@ addEventListener('keydown',e=>{if(mode!='select'||!$('hall').classList.contains(
 function showSel(){document.querySelector('#sel .side .tag').textContent=watchSel?'CPU 1':ONL.on?'YOU':'1P';$('tag2').textContent=watchSel?'CPU 2':ONL.on?'OPP':PVP?'2P':'CPU';$('selhead').textContent=watchSel?(side?'Select the second CPU fighter':'Select the first CPU fighter'):side?(train?'Select a training dummy':PVP?'2P: select your fighter':'Select your opponent'):(PVP&&!ONL.on?'1P: select your fighter':'Select your fighter');
  [...$('roster').children].forEach((b,i)=>{b.classList.toggle('p1',i==pickI[0]);b.classList.toggle('p2',side==1&&i==pickI[1]);b.classList.toggle('cur',i==cursor);b.setAttribute('aria-selected',i==cursor)});
  for(const s of [0,1]){const e=s>side?null:LIST[pickI[s]];$('n'+(s+1)).textContent=e?e.name:'???';
-  $('i'+(s+1)).textContent=!e?'':e.random?'Surprise fighter':ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}
+  $('i'+(s+1)).textContent=!e?'':e.random?(e.locked?'Not owned yet':'Surprise fighter'):ST[e.style].n+' · PWR '+ST[e.style].pow+' · SPD '+ST[e.style].spd+' · '+ST[e.style].sp}
  if(ONL.on)ONL.showOpp()}
 const resolveRandom=e=>e.random?pickC(LIST.filter(x=>!x.random)):e;
-function confirmPick(){if(mode!='select'||PV[1].locked)return;if(LIST[pickI[side]].random){const real=LIST.map((e,i)=>e.random?-1:i).filter(i=>i>=0);pickI[side]=pickC(real);cursor=pickI[side]}
- beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(ONL.on){PV[1].locked=1;ONL.pick(LIST[pickI[0]]);return}if(!side&&CAMP.on){CAMP.lvl=0;CAMP.me=LIST[pickI[0]];PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650);return}
+function confirmPick(){if(mode!='select'||PV[1].locked||pickLocked(LIST[pickI[side]]))return;
+ if(side&&LIST[pickI[side]].random)LIST[pickI[side]]=pickC(castList());if(LIST[pickI[side]].random){const real=LIST.map((e,i)=>e.random?-1:i).filter(i=>i>=0);pickI[side]=pickC(real);cursor=pickI[side]}
+ if(pickLocked(LIST[pickI[side]]))return;beep(side?440:880,.2);const f=PV[side];if(f.key){f.atk=null;f.auto=[];playString(f,SIG[f.style][0][1]);tvCut('heroLow',side,{force:1,cap:SIG[f.style][0][0].toUpperCase()+'!',lock:1700})}if(ONL.on){PV[1].locked=1;ONL.pick(LIST[pickI[0]]);return}if(!side&&CAMP.on){CAMP.lvl=storyStart();CAMP.me=LIST[pickI[0]];PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650);return}
  if(!side){side=1;hover(pickI[1]);return}PV[1].locked=1;setTimeout(()=>{PV[1].locked=0;if(mode=='select')versus()},650)}
 function backPick(){if(side){side=0;hover(pickI[0])}else setMode('title')}
 let vsTimer=0;
 function fieldPair(a,b){Object.assign(P1,{style:a.style,set:a.set,name:a.name,alt:0});Object.assign(BOT,{style:b.style,set:b.set,name:b.name,alt:a.set===b.set?1:0})}
 // Watch keeps your picks from match to match; a Random side rolls a new fighter each time
 const nextWatch=()=>fieldPair(...watchPair.map(resolveRandom));
-function versus(A,B){const a=A||(CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]])),b=B||(CAMP.on?castList()[LADDER[CAMP.lvl]]:resolveRandom(LIST[pickI[1]]));
+function versus(A,B){const a=A||(CAMP.on?CAMP.me:resolveRandom(LIST[pickI[0]])),b=B||(CAMP.on?storyFoe(CAMP.lvl):resolveRandom(LIST[pickI[1]]));
  fieldPair(a,b);watchPair=watchSel?[LIST[pickI[0]],LIST[pickI[1]]]:null;
- [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name+(s&&CAMP.on?' · '+(CAMP.lvl+1)+'/10':'')});
+ [a,b].forEach((e,s)=>{const q=$('vc'+(s+1)).getContext('2d');q.clearRect(0,0,360,360);doll(q,e.style,e.set,180,345,1.55,s?-1:1,0,s&&BOT.alt?'hue-rotate(150deg)':'');$('vn'+(s+1)).textContent=e.name+(s&&CAMP.on?' · '+storyLabel():'')});
  mode='vs';$('vs').classList.remove('hide');beep(130,.5,'sawtooth');clearTimeout(vsTimer);vsTimer=setTimeout(startFight,1800)}
 function startFight(){clearTimeout(vsTimer);if(mode!='vs')return;WATCH=watchSel;setMode('play')}
 $('vs').onclick=startFight;
@@ -128,7 +130,7 @@ function readAll(){return new Promise(done=>{if(!DB){for(let i=0;i<SLOTS;i++)try
 function write(i,d){return new Promise(done=>{if(!DB){if(d)return done(lsSet('gb-hero-'+i,JSON.stringify(d)));try{localStorage.removeItem('gb-hero-'+i)}catch(e){}return done(1)}
  try{const t=DB.transaction('heroes','readwrite'),s=t.objectStore('heroes');d?s.put(d,i):s.delete(i);t.oncomplete=()=>done(1);t.onerror=t.onabort=()=>done(0)}catch(e){done(0)}})}
 function portrait(){const c=document.createElement('canvas');c.width=c.height=150;doll(c.getContext('2d'),myStyle,out,68,142,.68,1,0);return c.toDataURL()}
-const firstEmpty=()=>heroes.findIndex(h=>!h);
+const firstEmpty=()=>heroes.findIndex((h,i)=>!h&&slotOpen(i));
 function setSlot(i){slot=i;lsSet('gb-slot',i);$('slotno').textContent='Slot '+(i+1)+(heroes[i]?'':' (empty)')}
 // has the fighter on the table changed since it was loaded or saved? Compares the real art, name, style and outline
 let clean=null;
@@ -176,7 +178,7 @@ const openHall=()=>{sel=slot;armed='';$('hall').classList.remove('hide');renderH
 window.openHall=openHall;$('hClose').onclick=closeHall;
 $('hEdit').onclick=async()=>{if(!await take('hEdit'))return;closeHall();if(mode!='edit')setMode('edit')};
 // Create uses the slot on screen if it is empty, otherwise the first free one
-$('hNew').onclick=async()=>{const i=heroes[sel]?firstEmpty():sel;if(i<0){toast('All 50 slots are full. Delete one first.');return}
+$('hNew').onclick=async()=>{const i=heroes[sel]||!slotOpen(sel)?firstEmpty():sel;if(i<0){toast('No free slot. Buy one or delete a fighter.');return}
  if(unsaved()&&!sure('hNew','Discard unsaved changes?'))return;await loadHero(i);closeHall();if(mode!='edit')setMode('edit')};
 $('hDel').onclick=async()=>{if(!sure('hDel','Tap again to delete'))return;const i=sel;if(!await write(i,null)){toast('Could not delete');return}heroes[i]=null;if(i==slot){dirty=0;setSlot(i)}renderHall()};
 $('sv').onclick=()=>saveTo(slot);
