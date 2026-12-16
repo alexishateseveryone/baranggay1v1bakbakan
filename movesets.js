@@ -233,8 +233,8 @@ CAST.push(
  ['Mang Dagat','qigong','#c98a5c','#1f5fd0','#eaffff','#c98a5c','#222','#e8e8e8','beard'],
  ['Araw','solar','#e8a878','#f2b01e','#fff4c0','#e8a878','#8f2a1f','#3a1f12','spiky'],
  ['Bagyo','storm','#b9784a','#3a2f8f','#b9a8ff','#3a2f8f','#111','#1b1035','band'],
- ['Apoy','ember','#d99a6c','#c02a10','#ffcf3a','#ffcf3a','#3a1208','#1b1035','pony'],
- ['Hungkag','void','#c9a58a','#1b1230','#a45cff','#1b1230','#111','#a45cff','ninja']);
+ ['Alab','ember','#d99a6c','#c02a10','#ffcf3a','#ffcf3a','#3a1208','#1b1035','pony'],
+ ['Malate','void','#c9a58a','#1b1230','#a45cff','#1b1230','#111','#a45cff','ninja']);
 try{castCache=null}catch(e){}
 })();
 
@@ -264,8 +264,8 @@ const S={ // name, power, speed, buttons J K L U O H, command moves, combos, sta
   s=>{const d=Math.abs(Math.sin(s*8));return{by:20-d*4,tr:18,hx:8,h1x:-24,h1y:-108,h2x:56,h2y:-30-d*66,f1x:-44,f2x:38}},{by:22,tr:6,h1x:-10,h1y:-190,h2x:40,h2y:-194,f1x:-46,f2x:40}]};
 for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
  SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
-CAST.push(['Datu Talim','samurai','#d99a6c','#1b2a4a','#c4161c','#d99a6c','#222','#1b1035','pony'],['Tatang Buno','jiujitsu','#c98a5c','#f2f2ee','#1f5fd0','#c98a5c','#c98a5c','#1b1035','short'],
- ['Sumpa','jujutsu','#f0bc8c','#1c2440','#ff2440','#f0bc8c','#8f1f2a','#5a2a3a','spiky'],['Jumpshot Jojo','streetball','#b9784a','#ff8a1f','#fff','#b9784a','#e8e8e8','#1b1035','band']);
+CAST.push(['Datu Talim','samurai','#d99a6c','#1b2a4a','#c4161c','#d99a6c','#222','#1b1035','pony'],['Jerimayiah','jiujitsu','#c98a5c','#f2f2ee','#1f5fd0','#c98a5c','#c98a5c','#1b1035','short'],
+ ['Sumpa','jujutsu','#f0bc8c','#1c2440','#ff2440','#f0bc8c','#8f1f2a','#5a2a3a','spiky'],['Jojo','streetball','#b9784a','#ff8a1f','#fff','#b9784a','#e8e8e8','#1b1035','band']);
 castCache=null;
 })();
 
@@ -314,8 +314,8 @@ const S={ // name, power, speed, buttons J K L U O H, command moves, combos, sta
   s=>{const a=Math.sin(s*3),b=Math.abs(Math.sin(s*6));return{bx:a*10,by:12-b*6,tr:a*10,h1x:14+a*8,h1y:-96,h2x:50-a*8,h2y:-104,f1x:-34+a*10,f1y:-b*10,f2x:36+a*10,f2y:-b*6}},{by:20,tr:6,bx:-6,h1x:30,h1y:-116,h2x:46,h2y:-110,f1x:-38,f2x:34}]};
 for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
  SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
-CAST.push(['Kuya Sipa','sepak','#d99a6c','#d62828','#ffd23f','#d99a6c','#f4f4f4','#1b1035','band'],['Mang Suntok','streetbox','#b9784a','#3a3a44','#e8e8e8','#f0e6c8','#222','#1b1035','short'],
- ['Laya','freedom','#c98a5c','#f4f4f4','#27d8ff','#c98a5c','#ff8a1f','#1b1035','afro']);
+CAST.push(['Yo','sepak','#d99a6c','#d62828','#ffd23f','#d99a6c','#f4f4f4','#1b1035','band'],['Miguel','streetbox','#b9784a','#3a3a44','#e8e8e8','#f0e6c8','#222','#1b1035','short'],
+ ['Freedom','freedom','#c98a5c','#f4f4f4','#27d8ff','#c98a5c','#ff8a1f','#1b1035','afro']);
 castCache=null;
 })();
 
@@ -341,7 +341,7 @@ const S={
   s=>{const b=Math.sin(s*2.4);return{bx:b*6,by:18+b*2,tr:16+b*3,hx:14,hr:6,h1x:20,h1y:-84,h2x:58,h2y:-136,h2r:-30,f1x:-46,f2x:40}},{by:22,tr:20,h1x:36,h1y:-130,h2x:52,h2y:-124,h2r:-40,f1x:-46,f2x:38}]};
 for(const k in S){const [n,pow,spd,m,cmd,sig,idle,block]=S[k];
  SIG[k]=sig.split('|').map(x=>x.split(':'));ST[k]={n,pow,spd,sq:SIG[k][0][2],idle,block,m:m.split(' ')};CMD[k]=cmd.split(' ')}
-CAST.push(['Aka','oni','#d89a74','#2b2b3a','#b3122a','#d89a74','#2a1a1a','#c4122f','spiky'],['Kalmot','claw','#f0bc8c','#1a1424','#a3162b','#f0bc8c','#14101c','#b3122a','spiky']);
+CAST.push(['Aka','oni','#d89a74','#2b2b3a','#b3122a','#d89a74','#2a1a1a','#c4122f','spiky'],['Hinokami','claw','#f0bc8c','#1a1424','#a3162b','#f0bc8c','#14101c','#b3122a','spiky']);
 castCache=null;
 })();
 

@@ -88,7 +88,7 @@ const fitPart=(q,im,c)=>q.drawImage(im,(c.width-im.width)/2,(c.height-im.height)
 function paintPart(k,c,o){const n=document.createElement('canvas');[n.width,n.height]=NATIVE[k]||[c.width,c.height];const q=n.getContext('2d');
  if(k=='head')paintHead(q,o);if(k=='torso')paintTorso(q,o,n);if(k=='hand')paintHand(q,o);if(k=='foot')paintFoot(q,o);fitPart(c.getContext('2d'),n,c)}
 function defArt(k,c){const q=c.getContext('2d'),W=c.width,H=c.height;q.clearRect(0,0,W,H);
- if(ASSETS.default&&ASSETS.default[k]){q.drawImage(ASSETS.default[k],0,0);return}
+ const b=ASSETS.default&&P[k]&&buildPart(null,k,DEF);if(b){q.drawImage(b,0,0);return}
  if(P[k])paintPart(k,c,DEF);
  if(k=='arm'||k=='leg'){q.fillStyle=k=='arm'?'#ffb36b':'#5b3fd1';q.fillRect(0,0,W,H);q.fillStyle=INK;q.fillRect(0,0,8,H);q.fillRect(W-8,0,8,H)}}
 for(const k in P){art[k]=mk(k);defArt(k,art[k])}
@@ -98,7 +98,7 @@ function pick(k){cur=k;[...$('parts').children].forEach(b=>b.classList.toggle('o
  $('hint').textContent='Draw this part centered on the red dot, facing right.'+(k=='hand'||k=='foot'?' The back one reuses this art.':'')}
 for(const k in P){const b=document.createElement('button');b.textContent=P[k].n;b.dataset.k=k;b.onclick=()=>pick(k);$('parts').append(b)}
 const out={tc:{}};let OL=1,HQ=0;
-function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width/2;c.height=a.height/2;const x=c.getContext('2d');if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
+function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width/2;c.height=a.height/2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
 // ---------- procedural shading: works on any part, default art, preset cast or hand-drawn, because it only reads the alpha shape ----------
 let SH=0; // built-in sprite shading (ambient occlusion, rim light) is off
 function shade(a){const w=a.width,h=a.height,mkc=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},s=mkc(),x=s.getContext('2d');x.drawImage(a,0,0);
@@ -145,13 +145,11 @@ function boostFist(f){const t=FXT*.001,x0=X.h2x,y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,f
  if(ph<.18){const q=ph/.18;g.globalAlpha=1-q;g.strokeStyle='#ffffff';g.lineWidth=3*(1-q)+.5;g.beginPath();g.arc(x,y,20+q*48,0,6.283);g.stroke()}
  g.restore()}
 function trailCols(f){const S=f.set,k=f.alt?1:0,C=S.cc||(S.cc={});if(!C[k]){const fl=f.alt?'hue-rotate(150deg) ':'';try{C[k]={h:spriteCol(tint('hand',fl,S)),f:spriteCol(tint('foot',fl,S))}}catch(e){C[k]={h:'#4aa8ff',f:'#4aa8ff'}}}return C[k]}
-// the outline is hard-edged: whole pixels only, no smoothing and no soft edge
-function bakeOutline(a,c,ol,sh=SH){const T=8,p=12,t=document.createElement('canvas');t.width=a.width;t.height=a.height;const q=t.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle=inkOf(a);q.fillRect(0,0,a.width,a.height);
- c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- if(ol){for(let i=0;i<24;i++){const an=i*Math.PI/12;x.drawImage(t,p+Math.round(Math.cos(an)*T),p+Math.round(Math.sin(an)*T))}
-  // every pixel of the outline is either fully there or not there
-  try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>96?255:0;x.putImageData(d,0,0)}catch(e){}}
- x.drawImage(sh?shade(a):a,p,p);return c}
+// no automatic outline: the art is kept as drawn, with hard edges (every pixel is fully there or not there)
+function bakeOutline(a,c,ol,sh=SH){const p=12;c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ x.drawImage(sh?shade(a):a,p,p);
+ try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>110?255:0;x.putImageData(d,0,0)}catch(e){}
+ return c}
 function outline(k){delete out.cc;for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
 pick('head');outAll();
@@ -222,55 +220,104 @@ function drawProp(q,style,x,y,r){if(style!='samurai'&&style!='streetball')return
   line(11,'#14082a',blade);line(5,'#e8f1ff',blade);line(10,'#14082a',()=>{q.moveTo(-16,6);q.lineTo(12,-4)});line(5,'#8f1f2a',()=>{q.moveTo(-16,6);q.lineTo(10,-4)});line(6,'#ffd23f',()=>{q.moveTo(8,-12);q.lineTo(16,6)})}
  else{q.translate(14,4);q.fillStyle='#e8701c';q.beginPath();q.arc(0,0,18,0,7);q.fill();line(3,'#2a1004',()=>{q.arc(0,0,18,0,7);q.moveTo(-18,0);q.lineTo(18,0);q.moveTo(0,-18);q.lineTo(0,18)})}
  q.restore()}
-function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;g.save();g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
+function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
  g.globalAlpha=.25;g.fillStyle='#1b1035';g.beginPath();g.ellipse(X.tx,4,46-Math.min(30,f.y*.08),6,0,0,7);g.fill();g.globalAlpha=f.ghost||f.alpha||1;
  g.translate(0,-f.y);if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){g.translate(40,-26);g.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));g.translate(0,-70);g.rotate(a);g.translate(0,70)}}if(!f.state&&f.hp>0){g.translate(0,-(X.ly||0));if(X.rz){g.translate(0,-70);g.rotate(X.rz*R);g.translate(0,70)}}trails=f.trail;const tc=trailCols(f);ARC=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.h;ARCF=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.f;TRAIL_DARK=!f.ghost&&f.meter>=100&&f.hp>0&&(typeof mode=='undefined'||mode=='play')?1:0;ARC_ON=f.ghost?null:smearLimbs(f);
  g.save();g.translate(X.tx,0);g.scale((X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl)),1);g.translate(-X.tx,0);leg(1,1);arm(1,1);
  const tw=P.torso.w,th=P.torso.h;g.save();g.translate(X.tx,X.ty);g.rotate(X.tr*R);g.scale(2-X.ts,X.ts);g.drawImage(tint('torso',TINT,SET),-tw/2-3,-th/2-3,tw+6,th+6);g.restore();
  leg(2,0);part('head',X.hx,X.hy,X.hr,0,1,0,BIG&&BIG.j=='h'?BIG.k:1);if(f.style=='arnis')stick(1);arm(2,0);if(f.style=='arnis')stick(2);if(window.drawProp)drawProp(g,f.style,X.h2x,X.h2y,X.h2r);g.restore();['f1','h1','f2','h2','h'].forEach(j=>{if(trails&&trails[j])trail(j)});if(TRAIL_DARK&&f.meter>=100&&!f.ghost)boostFist(f);g.restore();if(f.dizzy>0&&f.stun>0&&!f.state)dizzyStars(f);TINT='';TRAIL_DARK=0}
 let myStyle='brawler';
-function doll(q,style,set,x,y,sc,dir,t,filter=''){const p=resolve(full(ST[style].idle(t)));q.save();q.translate(x,y);q.scale(sc*dir,sc);
+function doll(q,style,set,x,y,sc,dir,t,filter=''){const p=resolve(full(ST[style].idle(t)));q.save();q.imageSmoothingEnabled=false;q.translate(x,y);q.scale(sc*dir,sc);
  q.fillStyle='#0007';q.beginPath();q.ellipse(0,3,48,8,0,0,7);q.fill();
  const part=(n,px,py,r,dark)=>{const d=P[n];q.save();q.translate(px,py);q.rotate(r*R);q.drawImage(tint(n,(dark?'brightness(0.68) ':'')+filter,set),-d.w/2-3,-d.h/2-3,d.w+6,d.h+6);q.restore()};
  const stick=(px,py,r)=>{if(style!='arnis')return;q.save();q.translate(px,py);q.rotate((r-35)*R);q.lineCap='round';for(const [w,c] of [[13,'#14082a'],[8,'#c8873a']]){q.lineWidth=w;q.strokeStyle=c;q.beginPath();q.moveTo(-8,6);q.lineTo(66,-20);q.stroke()}q.restore()};
  part('foot',p.f1x,p.f1y-15,p.f1r,1);part('hand',p.h1x,p.h1y,p.h1r,1);stick(p.h1x,p.h1y,p.h1r);part('torso',p.tx,p.ty,p.tr);part('foot',p.f2x,p.f2y-15,p.f2r);part('head',p.hx,p.hy,p.hr);part('hand',p.h2x,p.h2y,p.h2r);if(window.drawProp)drawProp(q,style,p.h2x,p.h2y,p.h2r);stick(p.h2x,p.h2y,p.h2r);q.restore()}
 // preset fighters: name, style, skin, shirt, trim, gloves, shoes, hair color, hair style
-const CAST=[['Totoy','brawler','#e8a878','#e03a3a','#fff','#7a4a2a','#333','#1b1035','spiky'],['Kid Kamao','boxer','#c98a5c','#222','#ffd400','#e03a3a','#fff','#1b1035','short'],
- ['Sensei Ben','karate','#f0bc8c','#f4f4f4','#111','#f0bc8c','#e8d8b8','#1b1035','band'],['Nok','muay','#b9784a','#2451c9','#e03a3a','#e03a3a','#b9784a','#1b1035','band'],
+const CAST=[['Totoy','brawler','#e8a878','#e03a3a','#fff','#7a4a2a','#333','#1b1035','spiky'],['Alexandro','boxer','#c98a5c','#222','#ffd400','#e03a3a','#fff','#1b1035','short'],
+ ['Sensei Mar','karate','#f0bc8c','#f4f4f4','#111','#f0bc8c','#e8d8b8','#1b1035','band'],['Nok','muay','#b9784a','#2451c9','#e03a3a','#e03a3a','#b9784a','#1b1035','band'],
  ['Luz','capoeira','#a86f47','#ffd400','#2f9e4f','#a86f47','#fff','#3a1f12','afro'],['Tatay Berting','drunken','#d99a6c','#8a9aa8','#6b4a2a','#d99a6c','#6b4a2a','#b8b8b8','bald'],
  ['DJ Jepoy','cocky','#e8a878','#a45cff','#27d8ff','#fff','#ff3e8a','#ffd400','shades'],['Mika','taekwondo','#ffd0a8','#f4f4f4','#2451c9','#2451c9','#e03a3a','#5a2a1a','pony'],
  ['Master Wu','kungfu','#f0bc8c','#d9a020','#8f2a1f','#f0bc8c','#222','#e8e8e8','beard'],['Lakan','arnis','#b9784a','#8f1f2a','#ffd400','#5a3a22','#3a2412','#1b1035','pony'],
- ['Tank Rodel','wrestler','#c98a5c','#1f8f6a','#fff','#222','#222','#1b1035','bald'],['Big Boy','sumo','#ffc9a0','#2c2c55','#fff','#ffc9a0','#ffc9a0','#1b1035','bun'],
- ['Anino','ninja','#d99a6c','#23233a','#e03a3a','#23233a','#111','#23233a','ninja'],['Bruno','kickbox','#8a5636','#ff7a00','#111','#111','#8a5636','#ffd400','spiky'],
- ['Ate Joy','wingchun','#f0bc8c','#2a7f8f','#fff','#f0bc8c','#222','#1b1035','bun'],['El Kidlat','lucha','#c98a5c','#e03a3a','#ffd400','#ffd400','#2451c9','#2451c9','mask']];
+ ['Tank Rodel','wrestler','#c98a5c','#1f8f6a','#fff','#222','#222','#1b1035','bald'],['Bryan','sumo','#ffc9a0','#2c2c55','#fff','#ffc9a0','#ffc9a0','#1b1035','bun'],
+ ['Shiryu','ninja','#d99a6c','#23233a','#e03a3a','#23233a','#111','#23233a','ninja'],['Bruno','kickbox','#8a5636','#ff7a00','#111','#111','#8a5636','#ffd400','spiky'],
+ ['Alysa','wingchun','#f0bc8c','#2a7f8f','#fff','#f0bc8c','#222','#1b1035','bun'],['El Kidlat','lucha','#c98a5c','#e03a3a','#ffd400','#ffd400','#2451c9','#2451c9','mask']];
 const eyeFor=n=>EYES[[...n].reduce((s,ch)=>s+ch.charCodeAt(0),0)%EYES.length];
+// ---------- recolouring your art ----------
+// the main skin colour is read from default/head.png; every pixel of that skin (and its darker shading) becomes the character's skin
+const hsv=(r,g_,b)=>{const v=Math.max(r,g_,b),d=v-Math.min(r,g_,b);let h=0;if(d)h=v==r?(g_-b)/d:v==g_?2+(b-r)/d:4+(r-g_)/d;return[(h*60+360)%360,v?d/v:0,v]};
+const pixels=im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);return[c,q,q.getImageData(0,0,c.width,c.height)]};
+let SKIN; // [r,g,b] of the skin in your art
+function mainSkin(){if(SKIN!==undefined)return SKIN;const D=ASSETS.default||{},im=D.head||D.hand;if(!im)return null;
+ try{const v=pixels(im)[2].data,n={};let best=null;
+  for(let i=0;i<v.length;i+=4){if(v[i+3]<250)continue;const [h,s,l]=hsv(v[i],v[i+1],v[i+2]);if(h>50||s<.15||s>.75||l<90)continue; // skin tones only
+   const k=(v[i]>>3)+','+(v[i+1]>>3)+','+(v[i+2]>>3),b=n[k]||(n[k]=[0,0,0,0]);b[0]+=v[i];b[1]+=v[i+1];b[2]+=v[i+2];b[3]++;if(!best||b[3]>best[3])best=b}
+  return SKIN=best&&[best[0]/best[3],best[1]/best[3],best[2]/best[3]]}catch(e){return SKIN=null} // file:// blocks reading pixels
+}
+function swapSkin(im,col){const base=mainSkin();if(!base)return im;
+ try{const [c,q,d]=pixels(im),v=d.data,[bh,bs,bv]=hsv(...base),to=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));let found=0;
+  for(let i=0;i<v.length;i+=4){if(!v[i+3])continue;const [h,s,l]=hsv(v[i],v[i+1],v[i+2]),dh=Math.abs((h-bh+540)%360-180);
+   if(dh>12||Math.abs(s-bs)>.16||l<bv*.55||l>bv*1.18)continue;
+   for(let k=0;k<3;k++)v[i+k]=Math.min(255,to[k]*v[i+k]/base[k]);found++}
+  if(!found)return im;q.putImageData(d,0,0);return c}catch(e){return im}}
+// art drawn in white/grey can still be coloured (hair, shoes): white becomes the colour, black lines stay black
+function isGrey(im){try{const v=pixels(im)[2].data;let n=0,grey=0;for(let i=0;i<v.length;i+=4){if(v[i+3]<200)continue;n++;if(hsv(v[i],v[i+1],v[i+2])[1]<.08)grey++}return n&&grey/n>.97}catch(e){return false}}
+function colorize(im,col){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);
+ q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,c.width,c.height);q.globalCompositeOperation='destination-in';q.drawImage(im,0,0);return c}
+// shoes: the main colour of your feet.png (and its shading) becomes the character's shoe colour; much lighter details such as laces stay
+function swapShoe(im,col){try{const [c,q,d]=pixels(im),v=d.data,lum=i=>v[i]*.3+v[i+1]*.59+v[i+2]*.11,n={};let best=null;
+  for(let i=0;i<v.length;i+=4){if(v[i+3]<250)continue;const k=(v[i]>>3)+','+(v[i+1]>>3)+','+(v[i+2]>>3),b=n[k]||(n[k]={c:0,l:0});b.c++;b.l+=lum(i);if(!best||b.c>best.c)best=b}
+  if(!best)return im;const base=Math.max(8,best.l/best.c),to=[1,3,5].map(i=>parseInt((col.length==4?col.replace(/[0-9a-f]/gi,'$&$&'):col).slice(i,i+2),16));
+  const pale=to[0]*.3+to[1]*.59+to[2]*.11>190; // on light shoes the sole and highlights go darker so they still show
+  for(let i=0;i<v.length;i+=4){if(!v[i+3])continue;const r=lum(i)/base;if(r>2.3&&!pale)continue;
+   for(let k=0;k<3;k++)v[i+k]=r<=1?to[k]*r:pale?to[k]*(1-Math.min(.4,(r-1)*.25)):to[k]+(255-to[k])*Math.min(1,(r-1)*.22)}
+  q.putImageData(d,0,0);return c}catch(e){return im}}
+// layers of each part, bottom to top, with the palette colour that recolours DEFAULT art (null = keep as drawn)
+const PART_LAYERS={head:[['hair_back','hair'],['head','skin'],['face',null],['hair','hair']],torso:[['torso','shirt']],hand:[['hand','glove']],foot:[['feet','shoe']]};
+const PART_BASE={head:'head',torso:'torso',hand:'hand',foot:'feet'};
+// each layer comes from the style folder if it is there, otherwise from default/; skin is always swapped
+function buildPart(style,k,o){const A=ASSETS[style]||{},D=ASSETS.default||{},pick=n=>A[n]||D[n];
+ if(!pick(PART_BASE[k]))return null;
+ const c=mk(k),q=c.getContext('2d');q.imageSmoothingEnabled=false;
+ for(const [n,key] of PART_LAYERS[k]){let im=pick(n);if(!im)continue;im=n=='feet'?(A[n]?im:swapShoe(im,o.shoe)):!A[n]&&key&&isGrey(im)?colorize(im,o[key]):swapSkin(im,o.skin);
+  const s=Math.min(c.width/im.width,c.height/im.height);q.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s)}
+ return c}
 function castSet([name,style,skin,shirt,trim,glove,shoe,hair,top]){const set={tc:{}},o={skin,shirt,trim,glove,shoe,hair,top,eye:eyeFor(name)};
- const A=ASSETS[style],D=ASSETS.default;
- for(const k in P){const F=A&&A[k]?A:D&&D[k]?D:null;if(F){set[k]=bakeOutline(F[k],document.createElement('canvas'),F.cfg.outline!==false,F.cfg.shade!==false&&SH);continue}
+ const cfg={...ASSETS.default?.cfg,...ASSETS[style]?.cfg};
+ for(const k in P){const b=buildPart(style,k,o);if(b){set[k]=bakeOutline(b,document.createElement('canvas'),cfg.outline!==false,cfg.shade!==false&&SH);continue}
   const c=mk(k);paintPart(k,c,o);
   set[k]=bakeOutline(c,document.createElement('canvas'),1)}return set}
 // head and shoulders, for the roster tiles
-function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.drawImage(set.torso,9,84,98,98);q.drawImage(set.head,2,4,116,116);try{return c.toDataURL()}catch(e){return''}}
+function face(set){const c=document.createElement('canvas');c.width=120;c.height=144;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(set.torso,9,84,98,98);q.drawImage(set.head,2,4,116,116);try{return c.toDataURL()}catch(e){return''}}
 let castCache=null;
 const castList=()=>castCache||(castCache=CAST.map(a=>{const set=castSet(a);return{name:a[0],style:a[1],set,img:face(set,a[1])}}));
 const imgFrom=src=>new Promise(done=>{const im=new Image();im.onload=()=>done(im);im.onerror=()=>done(null);im.src=src});
 async function heroEntry(h){const set={tc:{}},style=ST[h.style]?h.style:'brawler';
  for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)fitPart(c.getContext('2d'),im,c);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),1)}
  return{name:h.name||'Unnamed',style,set,img:face(set,style)}}
+// keep roster portraits sharp when the page scales them
+document.head?.insertAdjacentHTML('beforeend','<style>img[src^="data:image"]{image-rendering:pixelated}</style>');
 // ---------- your own PNG art ----------
-// assets/characters/<style>/  head.png  face.png  torso.png  hand.png  feet.png  config.json (optional)
-// head.png is the head with its hair, face.png is drawn over it (eyes, mouth, brows): draw both on the same canvas size.
-// <style> is the fighting style key (brawler, boxer, karate, muay ...).
-// assets/characters/default/ is the global set: any file a style folder leaves out is taken from it, and it also replaces the Fighter Lab starting art.
-// A file missing from both falls back to the built-in drawing. (The older eyes.png, hair.png and hair_back.png still load too.)
+// assets/characters/default/  head.png (no face, no hair)  face.png (eyes, nose, mouth)  hair.png  torso.png  hand.png  feet.png
+//   Use one skin colour in every PNG: the game swaps it (and its shading) for each character's skin.
+//   Other colours stay as drawn. Plain white/grey default art (e.g. hair) is coloured per character.
+// assets/characters/<style>/  face.png, plus anything else that style should have different.
+// head.png, face.png, hair.png and hair_back.png are layered, so draw them on the same canvas size.
+// A part missing from both falls back to the built-in drawing. config.json (optional): {"outline": false}
 async function loadFolder(name){
  const get=async(...f)=>{for(const n of f){const im=await imgFrom(ASSET_DIR+name+'/'+n+'.png');if(im)return im}return null};
- const L={back:await get('hair_back','hairback'),head:await get('head'),eyes:await get('face','eyes'),hair:await get('hair'),torso:await get('torso'),hand:await get('hand'),foot:await get('feet','foot')},raw={};
- const put=(k,...ims)=>{ims=ims.filter(Boolean);if(!ims.length)return;const c=mk(k),q=c.getContext('2d'),b=ims[0],s=Math.min(c.width/b.width,c.height/b.height);
-  for(const im of ims)q.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);raw[k]=c};
- put('head',L.back,L.head,L.eyes,L.hair);put('torso',L.torso);put('hand',L.hand);put('foot',L.foot);
- if(!Object.keys(raw).length)return;
- raw.cfg={};try{const r=await fetch(ASSET_DIR+name+'/config.json');if(r.ok)raw.cfg=await r.json()}catch(e){}
+ const list=await Promise.all([get('hair_back','hairback'),get('head'),get('face','eyes'),get('hair'),get('torso'),get('hand'),get('feet','foot')]);
+ const raw={};['hair_back','head','face','hair','torso','hand','feet'].forEach((n,i)=>raw[n]=list[i]);
+ if(!Object.values(raw).some(Boolean))return;
+ raw.cfg={};SKIN=undefined;try{const r=await fetch(ASSET_DIR+name+'/config.json');if(r.ok)raw.cfg=await r.json()}catch(e){}
  ASSETS[name]=raw}
-(async()=>{await Promise.all(['default',...new Set(CAST.map(a=>a[1]))].map(loadFolder));if(!Object.keys(ASSETS).length)return;
- castCache=null;if(ASSETS.default&&!dirty)for(const k in P)defArt(k,art[k]);outAll()})();
+// every style's PNGs are loaded and every fighter is built while the loading screen is still up
+const loadArt=async()=>{
+ try{await Promise.all(['default',...new Set(CAST.map(a=>a[1]))].map(loadFolder));
+  if(Object.keys(ASSETS).length){castCache=null;if(ASSETS.default&&!dirty)for(const k in P)defArt(k,art[k]);outAll()}
+  castList();
+  // the title screen fight started before the art arrived, so restart it
+  if(typeof mode!='undefined'&&mode=='title'&&typeof demoStart=='function')demoStart()}
+ catch(e){console.error('Fighter art failed to load',e)}
+ window.__boot&&__boot('art')};
+// wait for the other scripts: movesets.js adds more styles to CAST after this file has run
+document.readyState=='loading'?addEventListener('DOMContentLoaded',loadArt):loadArt();
