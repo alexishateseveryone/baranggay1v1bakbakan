@@ -179,7 +179,10 @@ function hit(f,p,j,m,prev){const flag=FLAG[m]||'',big=flag.includes('!'),r=resol
  else if(big||flag[0]=='l'||o.y>0){o.state='air';o.vy=380;o.y=Math.max(o.y,2);o.air=0}
  o.dizzy=0;
  if(f.cn<5)f.said=0;else if(!f.said&&Math.random()<.5){f.said=1;say('combocomment',1)}
- if(crit){startCrit(f,o,x,y,ang);return}
+ // light attacks (the J button, jabs, all-J strings) keep the crit damage but never drag the target away
+ const light=m==ST[f.style].m[0]||/^(jab|ajab|across)$/.test(m)||(f.chain.length>0&&f.chain.every(c=>c=='J'));
+ if(crit&&!light){startCrit(f,o,x,y,ang);return}
+ if(crit){f.banner='CRITICAL!';f.bt=900}
  addDaze(f,o,dmg*(big?2.1:1.3));
  burst(x,y,big?'#ff3e8a':'#ffd23f',big,big?['KA-BLAM!','SMASH!','KRAK!'][Math.random()*3|0]:['POW!','BONK!','WHAM!','BOP!'][Math.random()*4|0],ang,o.scr.gy,o.scr.sc);
  shake=big?26:13;freeze=big?150:80;punch=big?.09:.035;if(big){flash=.6;if(Math.random()<.25)say('criticalcomment')}sfx(big?'heavyhit':'hit')||beep(big?120:210,big?.28:.13);
@@ -461,9 +464,102 @@ const SCRIPTS={
   L.push({d:380,tp:1,g:96,ay:120,p:GATHER,vy:150},{d:80,g:66,ay:120,p:PALMS,j:'h2',hit:8,end:'blast',fxk:'big'},{d:300,p:PALMS,ay:60});return L}};
 
 const RUSH_TITLE={vanish:'VANISH STRIKE',drag:'DRAG AND SMASH',sky:'SKY CHASE',meteor:'METEOR RUSH',chase:'VANISH CHASE',counter:'VANISH COUNTER',win:'CLASH WINNER'};
-function startRush(a,o,type,name,steps){const dir=o.p.x<a.p.x?-1:1;
+// ---------- long combos: chain string, dunk show, walking barrage, marathon ----------
+// per style: chain | dunk | march | marathon names, then six strikes that give the style its rhythm (the last one finishes)
+const LONG={
+ brawler:'Last Call|Curb Basketball|Walk of Pain|Riot Act:jab cross headbutt kick bodyblow hammer',
+ boxer:'Twelfth Round|Speed Bag Dunk|Cut Off the Ring|Championship Rounds:jab cross bodyblow backfist uppercut smash',
+ karate:'Hundred Kumite|Tile Breaker|Advancing Kata|Kumite Master:chop cross sidekick dpalm roundhouse axe',
+ muay:'Nine Weapons|Temple Bell Drop|Marching Teep|Ram Muay Finale:jab kick elbow knee roundhouse smash',
+ capoeira:'Endless Ginga|Coconut Drop|Dancing Advance|Grand Roda:backfist kick sweep roundhouse hurricane axe',
+ drunken:'Open Bar|Spilled Barrel|Staggering Home|Eight Drunk Immortals:bodyblow backfist sweep headbutt uppercut hammer',
+ cocky:'Photo Shoot|Poster Dunk|Catwalk Beatdown|World Tour:jab slash kick backfist roundhouse smash',
+ taekwondo:'Ten Board Break|Skyfall Heel|Marching Kicks|Grandmaster:kick sidekick roundhouse sidekick hurricane axe',
+ kungfu:'Iron Lotus|Falling Mountain|Tiger Walk|Shaolin Trial:jab palm chop sidekick dpalm hammer',
+ arnis:'Full Sinawali|Coconut Splitter|Stalking Sticks|Grand Tuhon:slash abaniko chop kick abaniko hammer',
+ wrestler:'Iron Man Match|Powerbomb Party|Heavy March|Title Defense:chop bodyblow clothesline headbutt elbow smash',
+ sumo:'Endless Harite|Mochi Pounder|Yorikiri March|Yokozuna:palm palm headbutt bodyblow dpalm stomp',
+ ninja:'Thousand Leaves|Moon Drop|Silent Advance|Kage Finale:chop slash sweep kick slash hammer',
+ kickbox:'Full Fight Camp|Spike Kick|Pressure Cooker|Five Round War:jab cross kick bodyblow roundhouse axe',
+ wingchun:'Endless Chain|Centerline Drop|Centerline Walk|Wooden Man Master:jab cross jab chop palm dpalm',
+ lucha:'Three Falls|Plancha Party|Rudo March|Mascara Contra Mascara:chop clothesline kick risingk clothesline smash',
+ qigong:'Nine Breaths|Heaven Stone|Tide Walk|Great Circulation:palm chop sidekick palm dpalm qiwave',
+ solar:'Long Daylight|Falling Sun|Dawn March|Total Eclipse:jab cross kick backfist roundhouse qiwave',
+ storm:'Rolling Thunder|Lightning Rod|Storm Front|Typhoon:jab chop sidekick jab backfist qiwave',
+ ember:'Slow Burn|Meteor Strike|Spreading Fire|Inferno:cross bodyblow elbow kick uppercut axe',
+ void:'Long Silence|Gravity Well|Creeping Dark|Singularity:slash palm sweep chop dpalm qiwave',
+ samurai:'Seven Cuts|Helm Splitter|Ronin Advance|Last Duel:slash tsuki slash kick kiriage smash',
+ jiujitsu:'Chain Wrestling|Mat Return|Pressure Passing|Black Belt Roll:palm bodyblow knee headbutt reap seoi',
+ jujutsu:'Cursed Barrage|Black Meteor|Domain March|Domain Expansion:jab cross echofist kick roundhouse sparkfist',
+ streetball:'Triple Double|Posterizer|Fast Break Walk|Game Seven:crossover chestpass kick backfist chestpass dunk',
+ sepak:'Long Rally|Net Smash|Court Advance|Championship Point:dink serve dink sweep volley spike',
+ streetbox:'Back Alley Ten|Sidewalk Special|Corner Walk|No Rules:jab cross bodyblow hook uppercut overhand',
+ freedom:'Never Stop|Rooftop Drop|Free March|Total Freedom:flowhand flowcombo straightkick flowhand spinkick smashkick',
+ oni:'Demon Parade|Hell Drop|Demon Walk|Raging Demon Dance:jab cross kick sweep roundhouse hadoken',
+ claw:'Endless Rake|Ashes Down|Stalking Flame|Orochi Dance:claw claw ravage sweep ravage yami'};
+// button strings are the same for every style; none of them starts with an older combo
+const LONG_KEYS={chain:'JKJJKJ',dunk:'JKJLK',march:'KJJKJ',marathon:'JLJKJK'};
+const FLOW={};
+for(const k in LONG){const [names,moves]=LONG[k].split(':'),[chain,...rush]=names.split('|'),m=moves.split(' ');
+ FLOW[k]=m;DATA[k].rush.push(...rush);
+ SIG[k].push([chain,LONG_KEYS.chain,[m[0],m[1],m[0],m[2],m[3],m[1],m[4],m[5]].join(' ')])}
+RUSH_KEYS.push(LONG_KEYS.dunk,LONG_KEYS.march,LONG_KEYS.marathon);RUSH_TYPE.push('dunk','march','marathon');
+Object.assign(RUSH_TITLE,{dunk:'PLAYGROUND DUNK',march:'WALKING BARRAGE',marathon:'MARATHON'});
+const flowNow=()=>FLOW[RUSH_STYLE]||FLOW.brawler;
+const stand={ay:0,vy:0};
+// walk in slowly, hitting on every step; the target is pushed back a little each time
+const marchSteps=list=>list.flatMap((m,i)=>[
+ {...stand,d:170,g:68,p:'walk',vm:14,keep:1,step:1},
+ {...stand,d:i%2?70:95,g:62,p:wind(m)},
+ {...stand,d:70,g:54,p:strike(m)[1],j:limb(m),hit:2,vm:30,keep:1,fxk:i==list.length-1?'big':'hit'}]);
+// spike them into the floor, let them bounce, meet the rebound with a strike
+const dribble=(m,i)=>[
+ {d:120,tp:1,g:40,ay:150+i*30,p:wind('aspike'),vy:80+i*25,vs:'air'},
+ {d:85,g:52,ay:100,p:strike('aspike')[1],j:'h2',hit:2,vy:0,vm:26,vs:'slam',bounce:.4+i*.1,fxk:'big',keep:1},
+ {d:190,g:70,ay:0,p:wind(m),vy:130+i*25,vm:24,vs:'air',ov:900,keep:1},
+ {d:80,g:56,ay:30,p:strike(m)[1],j:limb(m),hit:2,vy:120+i*25,vm:16,fxk:'hit',keep:1}];
+// pick them up by the collar, haul them along the floor
+const dragSteps=()=>[
+ {d:200,g:44,ay:0,p:grab,vy:0,vs:'down'},
+ {d:760,g:42,ay:0,p:{...MOVE.run({c:0}),tr:44,h2x:100,h2y:-30},vm:250,drag:1,keep:1},
+ {d:180,g:40,p:grab},
+ {d:230,g:36,p:heave,vy:170,vm:-20,vs:'air',ov:1200,hit:2,keep:1}];
+// throw them up, climb above them, hang for a beat, then dunk
+const dunkSteps=(launch,end)=>[
+ {d:110,g:56,ay:0,p:wind(launch),vs:'air'},
+ {d:80,g:50,ay:40,p:strike(launch)[1],j:limb(launch),hit:3,vy:360,ov:1200,vs:'air',fxk:'big'},
+ {d:230,g:80,ay:0,p:wind('dunk'),vy:400,ov:700},
+ {d:200,tp:1,g:40,ay:470,p:SEQ.dunk[1][1],vy:380,counter:1},
+ {d:330,g:36,ay:500,p:SEQ.dunk[2][1],vy:370,ov:300,apex:1},           // hang time
+ {d:100,g:54,ay:70,p:strike('dunk')[1],j:'h2',hit:end?17:5,vy:0,vm:30,vs:'slam',keep:1,fxk:'big',...(end?{end:'smash'}:{slam:1})},
+ {d:end?200:120,g:64,ay:0,p:SEQ.dunk[4][1]}];
+Object.assign(SCRIPTS,{
+ dunk:([q,r])=>[
+  {...stand,d:130,g:62,p:wind(q)},{...stand,d:70,g:54,p:strike(q)[1],j:limb(q),hit:4,fxk:'hit'},
+  ...dunkSteps(r,true),{d:240,p:air,ay:0,g:110}],
+ march:([q,r,s])=>[
+  ...marchSteps(flowNow()),
+  {...stand,d:150,g:52,p:wind(r)},{d:90,g:48,ay:60,p:strike(r)[1],j:limb(r),hit:3,vy:190,ov:1100,vs:'air',fxk:'big'},
+  {d:190,g:40,ay:230,p:wind(s),vy:170,counter:1},
+  {d:90,g:50,ay:120,p:strike(s)[1],j:limb(s),hit:4,vy:0,vs:'slam',slam:1,fxk:'big',keep:1},
+  ...dragSteps(),
+  {d:200,g:60,ay:0,p:wind(q),vy:110},
+  {d:80,g:52,p:strike(q)[1],j:limb(q),hit:7,vy:120,vm:80,end:'blast',fxk:'big'},
+  {d:300,p:strike(q)[1]}],
+ marathon:([q,r,s])=>{const f=flowNow();return[
+  ...marchSteps(f.slice(0,4)),
+  ...[f[4],f[5]].flatMap(dribble),
+  ...dragSteps(),
+  ...dunkSteps(r,false),
+  {d:220,g:70,ay:0,p:wind(s),vy:130,vs:'air',ov:900},
+  {d:90,g:54,ay:30,p:strike(s)[1],j:limb(s),hit:8,vy:140,vm:90,end:'blast',fxk:'big'},
+  {d:340,p:strike(s)[1],ay:0}]}});
+let RUSH_STYLE='brawler';
+function startRush(a,o,type,name,steps){let dir=o.p.x<a.p.x?-1:1;
+ RUSH_STYLE=a.style;
+ if((type=='march'||type=='marathon'||type=='dunk')&&Math.abs(inX(o.p.x+dir*600,o.p.z)-o.p.x)<320){dir=-dir;blink(a);a.p.x=inX(o.p.x-dir*66,o.p.z)}
  for(const f of [a,o])Object.assign(f,{atk:null,auto:[],state:'',cc:null,vx:0,vy:0,air:0,sq:0,mv:0,ss:0,run:0,blk:0,dizzy:0,airHold:0,chase:0,lift:null});
- o.state=o.y>8?'air':'';a.fv={x:dir,z:0};o.fv={x:-dir,z:0};a.rushCd=AC_CFG.rushCd;
+ o.state=o.y>8?'air':'';a.fv={x:dir,z:0};o.fv={x:-dir,z:0};a.rushCd=type=='marathon'?AC_CFG.rushCd*2.5:AC_CFG.rushCd;
  a.banner=(name||RUSH_TITLE[type]).toUpperCase();a.bt=1400;
  RUSH={a,o,dir,type,steps:steps||SCRIPTS[type](data(a).kit).map(b=>({...b,ay:b.ay==null?b.ay:b.ay*AC_CFG.height,vy:b.vy==null?b.vy:b.vy*AC_CFG.height})),i:0,t:0,from:null,j:null,countered:0,held:heldBlock(o)};
  say('combocomment')}
@@ -481,12 +577,12 @@ function rushTick(dt){const R=RUSH,{a,o,dir}=R,s=dt/1000,b=R.steps[R.i];
   R.to={g:b.g??gap,ay:b.ay??a.y,vx:inX(o.p.x+dir*(b.vm||0),o.p.z),vy:b.vy??o.y};
   if(b.toWall){R.to.vx=dir*edge(dir>0?'right':'left',o.p.z);b.d=Math.max(300,Math.abs(R.to.vx-o.p.x)/.9)} // drag all the way to the wall
   // against the edge of the arena the target bounces back instead of stopping dead
-  if(b.vm&&!b.toWall&&Math.abs(R.to.vx-o.p.x)<Math.abs(b.vm)*.4)R.to.vx=o.p.x-dir*b.vm*.6;
+  if(b.vm&&!b.toWall&&!b.keep&&Math.abs(R.to.vx-o.p.x)<Math.abs(b.vm)*.4)R.to.vx=o.p.x-dir*b.vm*.6;
   if(b.tp){blink(a);R.from.g=R.to.g;R.from.ay=R.to.ay}
   R.j=b.j||null;
-  if(b.vs){o.state=b.vs;o.down=9999}else if(o.state!='down'&&R.to.vy>8)o.state='air';
+  if(b.vs){o.state=b.vs;o.down=9999;if(b.vs!='down')R.skid=null}else if(o.state!='down'&&R.to.vy>8)o.state='air';
   if(b.drag&&!R.skid)R.skid=skidStart(o.p.x,o.p.z);
-  if(b.counter&&!R.countered){R.cpuDodge=cpu(o)&&Math.random()<(CAMP.on&&o===BOT?mix(.02,.18):.07);R.countered=0}}
+  if(b.counter&&!R.countered){R.cpuDodge=cpu(o)&&Math.random()<((CAMP.on||smartOn())&&o===BOT?(elite()?.55:mix(.02,.18)):.07);R.countered=0}}
  // the defender can press block just as the attacker reappears
  if(b.counter){const held=heldBlock(o),press=!cpu(o)&&held&&!R.held;R.held=held;
   if((press&&R.t<150)||(R.cpuDodge&&R.t>b.d*.5)){vanishCounter();return}}else R.held=heldBlock(o);
@@ -494,10 +590,11 @@ function rushTick(dt){const R=RUSH,{a,o,dir}=R,s=dt/1000,b=R.steps[R.i];
  const px=o.p.x,pz=o.p.z;
  o.p.x=L(F.vx,T.vx);o.y=Math.max(0,L(F.vy,T.vy));
  a.p.x=inX(o.p.x-dir*L(F.g,T.g),o.p.z);a.y=Math.max(0,L(F.ay,T.ay));a.p.z+=(o.p.z-a.p.z)*Math.min(1,dt/60);
- if(o.state=='air'){o.vy=500;if(o.y<1&&!b.vs)o.y=1}
+ if(o.state=='air'){o.vy=b.ov??500;if(o.y<1&&!b.vs)o.y=1}
+ if(b.apex){LINES=Math.max(LINES,120);shake=Math.max(shake,3)}
  if(b.drag){const dx=o.p.x-px;if(Math.abs(dx)>.5){const c={ux:Math.sign(dx),uz:0,v:Math.min(700,Math.abs(dx)/Math.max(s,.001))};skidAdd(R.skid,o.p.x,o.p.z,1);
    if((R.dust=(R.dust||0)-dt)<=0){R.dust=45;skidDebris(o,c,.8);shake=Math.max(shake,9);const k=chest(o);impact(k.x,o.scr.gy-6,-Math.PI/2-dir*.8,'block',o.scr.gy,k.sc)}}}
- spring(a,resolve(full(b.p||air)),s);spring(o,resolve(o.pose()),s);
+ spring(a,resolve(full(b.p=='walk'?MOVE.walk(a,1):b.p||air)),s);spring(o,resolve(o.pose()),s);
  if(u<1)return;
  // step finished
  const last=R.i==R.steps.length-1||!!b.end;
@@ -505,9 +602,12 @@ function rushTick(dt){const R=RUSH,{a,o,dir}=R,s=dt/1000,b=R.steps[R.i];
   burst(k.x,k.y,big?'#ff3e8a':'#ffd23f',big,'',(a.p.x<o.p.x?0:Math.PI)+(Math.random()-.5)*.9,o.scr.gy,k.sc);
   shake=big?24:11;freeze=big?95:35;punch=big?.07:.02;if(big){flash=Math.max(flash,.35);zap(k.x,k.y,130,'#fff')}
   sfx(big?'heavyhit':'hit')||beep(big?120:230,.1)}
+ if(b.step){puff(a,1);shake=Math.max(shake,4)}                      // weight landing on the front foot
+ if(b.bounce){smashGround(o.p.x,o.p.z,b.bounce);puff(o,6);shake=Math.max(shake,18)}
+ if(b.slam){o.y=0;o.state='down';slamInto(o,.9);smashGround(o.p.x,o.p.z,.6);shake=Math.max(shake,22);freeze=Math.max(freeze,120)}
  if(b.toWall){const side=dir>0?'right':'left',w=wallAt(side,o.p.z);
   if(w&&!w.broken){damage(a,o,6,false);breakWall(w,dir*AREA.x,o.p.z,dir,0,1.3);wallSlam(o,{w,nx:dir,nz:0},0);R.skid=null}}
- if(b.end=='smash'){o.y=0;o.state='down';slamInto(o,1.1);R.end=b.end;const k=chest(o);if(o.hp<=0){freeze=420;flash=1;punch=.18;impactHit('finisher',k.x,o.scr.gy-20)}}
+ if(b.end=='smash'){o.y=0;o.state='down';slamInto(o,1.1);smashGround(o.p.x,o.p.z,.9);shake=Math.max(shake,30);R.end=b.end;const k=chest(o);if(o.hp<=0){freeze=420;flash=1;punch=.18;impactHit('finisher',k.x,o.scr.gy-20)}}
  if(b.end=='blast'){o.state='air';o.y=Math.max(2,o.y);o.vy=460;o.air=0;o.vx=-720;o.heavy=1;R.end=b.end;freeze=200;flash=.8;LINES=360;if(o.hp<=0){freeze=420;flash=1;punch=.18}}
  R.from=null;R.t=0;
  if(o.hp<=0&&b.end){for(R.i++;R.i<R.steps.length;R.i++){}endRush();return}
@@ -554,6 +654,7 @@ const startOrig=start;
 start=function(f,i,cmd){
  if(f.y>0&&i<6){airStart(f,i);return}
  startOrig(f,i,cmd);const A=f.atk;if(!A)return;
+ A.long=A.fin&&f.chain.join('')==LONG_KEYS.chain;
  const r=RUSH_KEYS.indexOf(f.chain.join(''));
  if(r>=0&&!A.fin&&!(f.rushCd>0)){A.rush=RUSH_TYPE[r];A.rushName=data(f).rush[r];f.vx=300;f.banner=A.rushName.toUpperCase();f.bt=1200;beep(620,.14,'sawtooth')}};
 const attackOrig=attack;
@@ -587,7 +688,7 @@ function struggle(f,o){const dir=o.p.x<f.p.x?-1:1,y=(f.y+o.y)/2,m=(f.p.x+o.p.x)/
  f.p.x=inX(m-dir*68,f.p.z);o.p.x=inX(m+dir*68,o.p.z);f.fv={x:dir,z:0};o.fv={x:-dir,z:0};
  RUSH={a:f,o,dir,type:'clash',t:0,i:0,score:[0,0],j:'h2',y};f.banner=o.banner='CLASH STRUGGLE!';f.bt=o.bt=1400}
 function struggleTick(dt){const R=RUSH,{a,o}=R,s=dt/1000;R.t+=dt;a.c+=s;o.c+=s;a.stun=o.stun=100;
- [a,o].forEach((f,i)=>{if(cpu(f))R.score[i]+=s*(CAMP.on&&f===BOT?mix(3.5,7.5):4.5)*(.6+Math.random()*.8);
+ [a,o].forEach((f,i)=>{if(cpu(f))R.score[i]+=s*((CAMP.on||smartOn())&&f===BOT?Math.min(8,mix(3.5,7.5)):4.5)*(.6+Math.random()*.8);
   f.y=R.y;const ph=(Math.floor(R.t/75)+i)%2;spring(f,resolve(full(ph?HOOK2:HOOK1)),s)});
  if((R.beat=(R.beat||0)-dt)<=0){R.beat=75;const x=chest(a),y=chest(o),px=(x.x+y.x)/2+rnd(-24,24),py=(x.y+y.y)/2+rnd(-34,34);
   impact(px,py,rnd(0,6.28),'block',a.scr.gy,x.sc);shake=Math.max(shake,9);sfx('hit',.5,1.2)||beep(200+rnd(0,160),.05)}
@@ -615,6 +716,7 @@ hit=function(f,p,j,m,prev){const o=f.opp,A=f.atk;
  if(o.hp>=hp||(o.blk&&front))return; // whiffed or blocked
  if(o.state=='crit')return;
  const flag=FLAG[m]||'';
+ if(A&&A.long&&A.more){f.vx=120;o.vx=-40}
  if(air){
   if(A.ender){o.airHold=f.airHold=0;shake=Math.max(shake,22);if(oy>0){o.heavy=1;const k=chest(o);zap(k.x,k.y,120,'#fff')}}
   else if(oy>0){ // keep both up for the next hit; a grounded target is never yanked into the air
@@ -641,13 +743,13 @@ Fighter.prototype.step=function(dt,o){
  if(!this.y){this.airChain=[];this.airDone=0;this.airHold=0;this.homing=0;this.lift=null}
  if(o&&cpu(this)&&mode!='edit'&&!train)cpuAir(this,dt)};
 function cpuAir(f,dt){const o=f.opp;if(!o||f.stun>0||f.hp<=0||ULT)return;
- const skillK=CAMP.on&&f===BOT?mix(.25,.9):.55;
+ const skillK=(CAMP.on||smartOn())&&f===BOT?mix(.25,.9):.55;
  if(!f.y&&chaseReady(f)&&Math.random()<dt/260*skillK){if(doChase(f))playString(f,AIR_KEYS[Math.random()*3|0]);return}
  // jump at an airborne target and keep the pressure on
  if(f.y>40&&!f.atk&&!f.auto.length&&o.y>40&&Math.abs(o.p.x-f.p.x)<200&&Math.random()<dt/110*skillK)playString(f,AIR_KEYS[Math.random()*3|0])}
 const playOrig=playString;
 playString=function(f,k){ // CPU fighters mix the chase combos into their strings
- if(mode!='edit'&&cpu(f)&&!f.y&&!(f.rushCd>0)&&SIG[f.style].some(s=>s[1]==k)&&Math.random()<(CAMP.on&&f===BOT?mix(.1,.45):.35))k=RUSH_KEYS[Math.random()*4|0];
+ if(mode!='edit'&&cpu(f)&&!f.y&&!(f.rushCd>0)&&SIG[f.style].some(s=>s[1]==k)&&Math.random()<((CAMP.on||smartOn())&&f===BOT?mix(.1,.45):.35))k=RUSH_KEYS[Math.random()*RUSH_KEYS.length|0];
  playOrig(f,k)};
 
 // ---------- input ----------
@@ -689,6 +791,6 @@ ONL.remote=(k,d)=>{const o=ONL.op();if(mode!='play'||R_.ph!='fight'||!o)return;
  if(RUSH&&RUSH.type=='clash'){if(KEY.hasOwnProperty(k))RUSH.score[RUSH.a===o?0:1]++;return}
  if(k==' '){if(!doChase(o))jump(o);return}
  if(KEY.hasOwnProperty(k))attack(o,KEY[k],d===1||d===-1?d:0)};
-window.AirCombat={get rush(){return RUSH},DATA,RUSH_KEYS,AIR_KEYS,doChase,chaseReady,startRush,CFG:AC_CFG};
+window.AirCombat={get rush(){return RUSH},LONG_KEYS,FLOW,SCRIPTS,DATA,RUSH_KEYS,AIR_KEYS,doChase,chaseReady,startRush,CFG:AC_CFG};
 moveList();
 })();

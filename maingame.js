@@ -8,10 +8,10 @@ const ONL={on:0,host:0,rk:{},rRun:0,rid:null,opp:null,mine:null,oppReady:0,oppP:
 const st=$('st'),g=st.getContext('2d'),GY=405,HOR=170,D0=520;let W=800,H=480,mode='title',train=0,paused=0,fx=[],shake=0,freeze=0,flash=0,punch=0,trails,TINT='',R_={},AC,mute=0;
 const PITCH=.92,DIST=900;
 function fit(){const dp=devicePixelRatio||1,a0=(window.innerWidth||800)/(window.innerHeight||480),a=mode=='edit'&&a0<1.05?a0/.46:a0;
- if(a>=4/3){H=480;W=Math.round(480*a)}else{W=640;H=Math.round(640/a)}const d=HQ?Math.min(2,dp):Math.min(dp,800/H);st.width=Math.round(W*d);st.height=Math.round(H*d)}
+ if(a>=4/3){H=480;W=Math.round(480*a)}else{W=640;H=Math.round(640/a)}const d=HQ?Math.max(1,Math.min(Math.max(innerHeight*dp/H,innerWidth*dp/W),Math.sqrt(3.7e6/(W*H)))):Math.min(dp,800/H);st.width=Math.round(W*d);st.height=Math.round(H*d)}
 // where the fighter stands in the Fighter Lab: left side on wide screens, centred above the panel on tall ones
 const labPos=()=>innerWidth<innerHeight*1.05?{x:W/2,gy:H*.88}:{x:W*.27,gy:GY};
-fit();addEventListener('resize',()=>{fit();if(mode=='select')setTimeout(()=>hover(cursor),80)});
+fit();for(const id of ['gfx','gfx2']){const b=$(id);if(b)b.textContent='Graphics: '+(HQ?'high':'low')}addEventListener('resize',()=>{fit();if(mode=='select')setTimeout(()=>hover(cursor),80)});
 function beep(hz,len,type='square'){if(mute||mode=='title')return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(40,t+len);v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+len)}catch(e){}}
 // ---------- match ----------
 const P1=new Fighter(1,0),BOT=new Fighter(-1,1);let cam={a:0,mx:0,mz:0,z:.75},lastD=0,runTap=0,lastK='',runTap2=0,lastD2=0,lastK2='',PVP=0,WATCH=0;
@@ -19,18 +19,41 @@ const P1=new Fighter(1,0),BOT=new Fighter(-1,1);let cam={a:0,mx:0,mz:0,z:.75},la
 const K1={j:0,k:1,l:2,u:3,o:4,h:5,i:6,p:7},K2={1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:7};
 const PVPHELP='<p><b>1P</b>: WASD move (double-tap to run), Space jumps, Left Shift blocks (Shift+S low). J K L attack, U launch up, O slam down, H heavy, I signature (full power gauge), P throw.<br><b>2P</b>: Arrow keys move, Enter jumps, Right Shift blocks. 1 2 3 attack, 4 launch up, 5 slam down, 6 heavy, 7 signature, 8 throw.<br>Walk toward or away while pressing the first two buttons for command moves. Throws beat blocking. Under 30 health you get RAGE damage.</p>';
 function round(){if(ONL.on&&ONL.host)ONL.rid=(ONL.rid||0)+1;ULT=null;SFX=null;fx=[];clearGround();resetWorld();cam={a:0,mx:0,mz:0,z:.8};P1.reset(-150,1);BOT.reset(150,-1);P1.opp=BOT;BOT.opp=P1;Object.assign(R_,{ph:'intro',t:1500,time:60000});if(mode=='play'&&!train)say(['startmatch','round2','round3'][Math.min(R_.n,3)-1],1)}
-function match(){BOT.iv=PVP?[0,0]:null;R_={n:1,w:[0,0]};$('end').classList.add('hide');moveList();round()}
+function match(){Object.assign(BOT,{hist:[],br:0,jumps:0,upY:0,go:0,think:0,cool:0});BOT.iv=PVP?[0,0]:null;R_={n:1,w:[0,0]};$('end').classList.add('hide');moveList();round()}
 function setMode(m){mode=m;if(m=='title')CAMP.on=0;paused=0;if(m!='play')WATCH=0;document.body.classList.toggle('watch',!!WATCH);for(const [id,on] of [['pause',0],['vs',0],['end',0],['title',m=='title'],['sel',m=='select'],['cc',m=='edit'||m=='play'||m=='select'||m=='title']])$(id).classList.toggle('hide',!on);document.body.classList.toggle('play',m=='play');document.body.classList.toggle('demo',m=='title');document.body.classList.toggle('lab',m=='edit');if(window.stopSay)stopSay();if(m=='title'&&ONL.on)ONL.drop();if(m=='title')PVP=0;document.body.classList.toggle('pvp',!!PVP&&!ONL.on);document.body.classList.toggle('picking',m=='select');ULT=null;SFX=null;fit();resetWorld();
  for(const k in keys)keys[k]=0;if(m=='play')match();else{fx=[];clearGround();P1.reset(0,1);P1.style=myStyle;P1.set=out;P1.alt=0;moveList()}if(m=='title')demoStart();if(m=='edit')drawGym();scrollTo(0,0)}
 function pause(v){if(mode!='play')return;paused=ONL.on?0:v;$('pause').classList.toggle('hide',!v);for(const k in keys)keys[k]=0}
 // Campaign bot. t is its skill: the first fight already starts at .3, the boss is 1.
 // It never gets extra health or damage, it only reads the fight better and wastes less time.
-const skill=()=>storySkill(),mix=(a,z)=>a+(z-a)*skill();
-function campAi(b,p,dt){const t=skill(),v=mix,R=n=>Math.random()*n|0,odds=n=>Math.random()<n,d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),A=p.atk;
+// VS CPU difficulty. Tarantado is the same level as the final story boss.
+const VSLV={easy:.2,medium:.55,hard:.95,tarantado:1.5},VSNAME={easy:'EASY',medium:'MEDIUM',hard:'HARD',tarantado:'TARANTADO'};
+let VSDIF=VSLV[lsGet('gb-dif')]?lsGet('gb-dif'):'medium';
+// a real fight against the CPU (story or VS bot), not training, watch, 2P or online
+const smartOn=()=>mode=='play'&&!PVP&&!WATCH&&!train&&!ONL.on;
+const skill=()=>CAMP.on?storySkill():VSLV[VSDIF],mix=(a,z)=>a+(z-a)*skill();
+// top level: story Freedom and Tarantado. Same health, damage and speed as anyone, it just plays better
+const elite=()=>skill()>=1.4;
+// every string the CPU knows: signature strings (the long chain included) and, when off cooldown, the chase combos
+const basicStr=b=>SIG[b.style].slice(0,3).map(s=>s[1]),
+ newStr=b=>[...SIG[b.style].slice(3).map(s=>s[1]),...(!(b.rushCd>0)&&window.AirCombat?AirCombat.RUSH_KEYS:[])],
+ pickStr=b=>{const n=newStr(b),a=n.length&&Math.random()<Math.min(.75,Math.max(0,mix(-.1,.7)))?n:basicStr(b);return a[Math.random()*a.length|0]};
+// sizing you up: in neutral the CPU paces around the edge of your reach, circling and feinting, before it commits.
+// Returns true while it is still reading you. Sharper CPUs think for a shorter time and break off sooner.
+function stalk(b,p,dt,d,s){const k=Math.min(1.5,s),stop=b.stun>0||b.atk||b.auto.length||b.y||p.atk||p.stun>0||p.state||p.y>30||d>330||d<105+k*25;
+ b.cool=(b.cool||0)-dt;
+ if(stop){if(b.think>0){b.think=b.ss=b.t2=0}return false}
+ if(!(b.think>0)){if(b.cool>0)return false;b.think=(700+Math.random()*700)*(1.2-.4*k);b.cool=b.think+1100+Math.random()*1700;b.pace=0}
+ b.think-=dt;b.pace-=dt;
+ if(b.pace<=0){b.pace=180+Math.random()*260;const r=Math.random();b.pm=d<165?-1:d>240?1:r<.3?-1:r<.55?1:0;b.ps=Math.random()<.65?(Math.random()<.5?1:-1):0}
+ b.mv=b.pm;b.ss=b.ps;b.run=b.blk=b.low=0;if(b.think<=0)b.ss=b.t2=0;return true}
+// past skill 1 the reaction times stop shrinking at half their target, so they can never go negative
+function campAi(b,p,dt){const t=skill(),v=(a,z)=>{const x=a+(z-a)*t;return z<a?Math.max(x,z*.5):x},R=n=>Math.random()*n|0,odds=n=>Math.random()<n,d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),A=p.atk;
  b.t2=(b.t2||0)-dt;
+ // it remembers your habits: how much you block, how often you jump
+ const E=elite();b.br=(b.br||0)+((p.blk?1:0)-(b.br||0))*Math.min(1,dt/1500);if(p.y>0&&!b.upY&&!p.state)b.jumps=Math.min(6,(b.jumps||0)+1);b.upY=p.y>0;
  if(b.state)return;
  // hit stun: it can hold block to get out of your combo, the same way you can with Shift
- if(b.stun>0){if(b.hp<b.was)b.escape=odds(v(0,.65));b.wasStun=1;b.was=b.hp;b.blk=b.escape&&b.hurt<v(20,100)?1:0;b.low=0;b.auto=[];return}
+ if(b.stun>0){if(b.hp<b.was)b.escape=odds(Math.min(.8,v(0,.65)));b.wasStun=1;b.was=b.hp;b.blk=b.escape&&b.hurt<v(20,100)?1:0;b.low=0;b.auto=[];return}
  b.was=b.hp;
  if(b.wasStun){b.wasStun=0;if(odds(v(.2,.6)))b.rt=v(180,520)}
  if(b.atk)b.hadAtk=1;else if(b.hadAtk){b.hadAtk=0;if(odds(v(.25,.65)))b.rt=v(150,420)}
@@ -38,29 +61,39 @@ function campAi(b,p,dt){const t=skill(),v=mix,R=n=>Math.random()*n|0,odds=n=>Mat
  b.rt=(b.rt||0)-dt;if(b.rt>0&&!b.atk&&!p.stun&&d<240){b.blk=b.low=0;b.mv=-1;b.run=d<150;return}
  const flag=A&&FLAG[A.n]||'';
  // one roll for each of your moves
- if(A&&A!==b.seen){b.seen=A;b.guard=odds(v(.2,.92));b.right=odds(v(.6,.97));b.pun=odds(v(.3,.98))}
+ // the more you repeat a move, the better it reads it
+ if(A&&A!==b.seen){b.seen=A;const h=b.hist||(b.hist=[]),rep=h.filter(n=>n==A.n).length;h.push(A.n);if(h.length>6)h.shift();
+  b.guard=odds(Math.min(.97,v(.2,.92)+rep*v(0,.05)));b.right=odds(Math.min(.98,v(.6,.97)+rep*v(0,.03)));b.pun=odds(v(.3,.98))}
  const hitting=p.stun>0&&!p.blk,air=p.state=='air'&&p.y<170;
  // combo sequences: follow a real route while it connects, stop when you block it
  if(b.atk){if(p.blk&&odds(v(.3,.95))){b.auto=[];return}
-  if(!b.auto.length&&b.atk.done&&b.atk.q==null&&!b.atk.fin&&(hitting||air)){const seq=b.chain.join(''),next=[...SIG[b.style].map(s=>s[1]),...Object.keys(COMBOS)].filter(c=>c.length>seq.length&&c.startsWith(seq)&&(c[seq.length]!='I'||b.meter>=100));
+  if(!b.auto.length&&b.atk.done&&b.atk.q==null&&!b.atk.fin&&(hitting||air)){const seq=b.chain.join(''),next=[...SIG[b.style].map(s=>s[1]),...newStr(b),...Object.keys(COMBOS)].filter(c=>c.length>seq.length&&c.startsWith(seq)&&(c[seq.length]!='I'||b.meter>=100));
    if(next.length&&odds(v(.35,1)))attack(b,LET.indexOf(next[R(next.length)][seq.length]))}
   return}
  if(b.auto.length){if(p.blk&&odds(dt/v(300,60)))b.auto=[];return}
  // about to be hit: it throws a quick jab first while your move is still winding up, or as you walk into range
  if(!b.y&&!b.atk&&d<150&&(A&&!A.done&&A.t<150&&!b.guard&&odds(dt/v(260,30))||!A&&(p.mv||p.run)&&odds(dt/v(700,70)))){b.blk=b.low=0;attack(b,0);return}
+ // already charging in on a whiff: keep going unless you start another move
+ if(A&&!A.done)b.go=0;
+ if(b.go>0){b.go-=dt;b.blk=b.low=b.ss=0;if(d<135){b.go=0;rush();return}b.mv=b.run=1;return}
  // defence
  if(A&&A.n=='throw'){if(b.guard&&d<140){jump(b);return}}
  else if(A&&b.guard&&A.t>=v(220,70)&&d<195&&!b.y){const low=flag[0]=='l';b.blk=1;b.low=b.right?low:!low;b.mv=b.ss=0;b.t2=v(260,90);
   if(!(A.done&&!A.more&&b.pun))return}
+ // the top level also runs in from further out to punish a whiff
+ if(E&&b.pun&&A&&A.done&&!A.more&&d>=165&&d<280){b.pun=0;b.go=400;return}
  // punish: the moment your move is over, or whiffs
  if(b.pun&&A&&A.done&&!A.more&&d<165){b.pun=0;b.blk=b.low=0;if(d<135){rush();return}b.mv=b.run=1;b.t2=120;return}
  // stun lock: keep the pressure on while you are stunned or in the air
  if((hitting||air)&&p.safe<=0){b.blk=b.low=0;if(d>130){b.mv=1;b.run=d>200;return}
   if(odds(dt/v(160,12))){b.mv=0;if(air)attack(b,[0,1,3,4][R(4)]);else rush()}return}
  // anti-air
- if(p.y>30&&!p.state&&d<150&&!b.y){b.blk=0;if(odds(dt/v(400,40)))attack(b,3);return}
+ if(p.y>30&&!p.state&&d<150&&!b.y){b.blk=0;if(odds(dt*(1+(b.jumps||0)*v(0,.25))/v(400,40)))attack(b,3);return}
  // wake-up: get into range and strike as your recovery protection ends
  if(p.state=='down'||p.safe>90){b.blk=0;b.mv=d>105?1:d<75?-1:0;b.run=d>220;return}
+ if(stalk(b,p,dt,d,t))return;
+ // you like to block: it walks up and grabs you
+ if(!A&&d<115&&b.br>.3&&odds(b.br*v(0,.012)*dt/16)){b.blk=b.low=b.mv=0;attack(b,7);return}
  if(b.t2>0)return;b.blk=b.low=b.ss=0;b.t2=v(330,45)*(.7+Math.random()*.6);
  if(d>135){b.mv=1;b.run=d>210;
   // spacing: hang back just outside your reach while you swing, then run in
@@ -71,14 +104,20 @@ function campAi(b,p,dt){const t=skill(),v=mix,R=n=>Math.random()*n|0,odds=n=>Mat
  if(p.blk){const i=[0,1,2,3,4,5].find(i=>(FLAG[mv(b,i)]||'')[0]==(p.low?'o':'l'));if(i!=null&&odds(v(.2,.8))){attack(b,i);return}}
  if(odds(v(.5,.95)))rush();else{b.blk=1;b.low=odds(.25);b.t2=v(260,140)}
  function rush(){b.blk=b.low=b.mv=0;
+  // the top level picks the best answer: grab a blocker, spend the gauge only on a sure hit, otherwise its longest combo
+  if(E){if(p.blk&&d<115){attack(b,7);return}
+   if(b.meter>=100&&p.stun>0){attack(b,6);return}
+   const chase=!(b.rushCd>0)&&window.AirCombat?AirCombat.RUSH_KEYS:null,long=SIG[b.style].slice(3).map(s=>s[1]),pool=chase||(long.length?long:basicStr(b));
+   playString(b,pool[R(pool.length)]);return}
   if(b.meter>=100&&(p.stun>0||odds(v(.1,.4))))attack(b,6);
-  else if(odds(v(.35,.85)))playString(b,SIG[b.style][R(3)][1]);
+  else if(odds(v(.35,.85)))playString(b,pickStr(b));
   else attack(b,[0,0,1,2,5][R(5)],odds(.25)?1:0)}}
 // the big button on the end screen: next opponent after a win, same one after a loss
 function campAgain(){if(ONL.on){ONL.again();return}if(!CAMP.on){match();return}if(!R_.win){CAMP.lvl=(CAMP.lvl+1)%LADDER.length;$('end').classList.add('hide');document.body.classList.remove('play');versus()}else match()}
-function ai(b,p,dt){if(PVP)return;if(CAMP.on&&b==BOT){campAi(b,p,dt);return}b.t2=(b.t2||0)-dt;if(train){b.mv=b.ss=b.blk=0;return}if(b.stun>0||b.auto.length)return;const d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),R=n=>Math.random()*n|0;
- if(b.atk){if(b.atk.done&&b.atk.q==null&&!b.atk.fin&&Math.random()<dt/220)attack(b,R(6));return}
+function ai(b,p,dt){if(PVP)return;if(b==BOT&&(CAMP.on||smartOn())){campAi(b,p,dt);return}b.t2=(b.t2||0)-dt;if(train){b.mv=b.ss=b.blk=0;return}if(b.stun>0||b.auto.length)return;const d=Math.hypot(p.p.x-b.p.x,p.p.z-b.p.z),R=n=>Math.random()*n|0;
+ if(b.atk){b.think=0;if(b.atk.done&&b.atk.q==null&&!b.atk.fin&&Math.random()<dt/220)attack(b,R(6));return}
  if(p.atk&&d<160&&!b.blk&&Math.random()<dt/420){b.blk=1;b.low=(FLAG[p.atk.n]||'')[0]=='l';b.mv=b.ss=0;b.t2=380;return}
+ if(stalk(b,p,dt,d,.5))return;
  if(b.t2>0)return;b.blk=b.low=0;b.ss=0;b.t2=220+Math.random()*320;const r=Math.random();
  if(d>120){b.mv=1;b.run=d>240;if(r<.1)jump(b);else if(r<.18)b.ss=r<.14?1:-1}
  else{b.mv=0;if(p.blk&&d<100&&r<.3)attack(b,7);else if(r<.18)playString(b,SIG[b.style][R(3)][1]);else if(r<.3)attack(b,R(2),Math.random()<.6?1:-1);else if(r<.58)attack(b,b.meter>=100&&R(4)==0?6:[0,0,1,2,3,4,5][R(7)]);else if(r<.72){b.blk=1;b.t2=450}else if(r<.8)b.mv=-1;else if(r<.88)jump(b)}}
@@ -187,7 +226,7 @@ let prev=performance.now();
 function loop(now){if(now-prev<13){requestAnimationFrame(loop);return}const real=Math.min(33,now-prev);prev=now;if(!paused&&freeze<=0)FXT+=real;const dt=paused?0:real*(R_.ph=='ko'?.4:1);
  if(mode=='select')drawSelect(now,real);
  if((mode=='edit'||mode=='play'||mode=='title')&&!(mode=='title'&&document.body.classList.contains('remote'))){const demo=mode=='title',play=mode=='play'||demo;if(mode=='edit')labTick(now);
-  if(CAMP.on&&ULT&&ULT.f==P1&&!ULT.read){ULT.read=1;BOT.blk=Math.random()<mix(.2,.65)?1:0}
+  if((CAMP.on||smartOn())&&ULT&&ULT.f==P1&&!ULT.read){ULT.read=1;BOT.blk=Math.random()<(elite()?.9:mix(.2,.65))?1:0}
   if(freeze>0)freeze-=real;else if(dt){if(ULT){if(play)centred(ULT.f,()=>ultStep(dt));else ultStep(dt);if(demo&&ULT){ULT.f.meter=0;demoCd=16000}if(!play&&ULT)ULT.f.p={x:0,z:0}}else if(demo)demoLogic(dt);else if(play)logic(dt);else{P1.step(dt,null);P1.p={x:0,z:0};P1.fv={x:1,z:0};if(P1.pv=='jump'&&!P1.y)jump(P1)}if(play){stepWorld(dt);camUpdate(dt)}if(demo)demoCam(now)}
   if(ONL.on&&mode=='play')ONL.step(real);
   g.setTransform(st.width/W,0,0,st.height/H,0,0);g.filter='none';const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0a0a1e');gr.addColorStop(1,'#4a1440');if(mode=='edit')g.clearRect(0,0,W,H);else{g.fillStyle=gr;g.fillRect(0,0,W,H)}
@@ -197,13 +236,13 @@ function loop(now){if(now-prev<13){requestAnimationFrame(loop);return}const real
   else{const L=labPos();P1.scr={x:L.x,gy:L.gy,sc:1.9,dir:1,d:0};list=[P1]}
   stepGround(paused?0:real*(R_.ph=='ko'&&play?.4:1));drawCracks();
   if(ULT)ultOverlay();
-  if(play)groundShadows();scene(clones().concat(list));if(play&&!ULT)occlude();
+  if(play)groundShadows();list.forEach(fighterShadow);SHADOWED=1;scene(clones().concat(list));SHADOWED=0;if(play&&!ULT)occlude();
   drawSpecial(paused?0:real);drawFx(paused?0:real);g.restore();speedLines(paused?0:real);
   if(play){atmosphere(now);windFx(now,paused?0:real)}
   if(flash>0){g.fillStyle=`rgba(255,255,255,${flash*.6})`;g.fillRect(0,0,W,H);flash-=real/140}
   koFilter(paused?0:real);impactFrame(paused?0:real);
   if(demo)demoHud(now);
-  if(mode=='play'){hud(paused?0:real);if(R_.ph=='intro')announce(R_.t>600?'ROUND '+R_.n:'FIGHT!',CAMP.on?storyLabel()+' · '+BOT.name.toUpperCase():undefined);if(R_.ph=='ko')announce(R_.msg);
+  if(mode=='play'){hud(paused?0:real);if(R_.ph=='intro')announce(R_.t>600?'ROUND '+R_.n:'FIGHT!',CAMP.on?storyLabel()+' · '+BOT.name.toUpperCase():smartOn()?'VS CPU · '+VSNAME[VSDIF]:undefined);if(R_.ph=='ko')announce(R_.msg);
    if(R_.ph=='end')announce(ONL.on?((R_.win==(ONL.host?0:1))?'YOU WIN':'YOU LOSE'):PVP?(R_.win?'2P WINS':'1P WINS'):R_.win?'YOU LOSE':CAMP.on&&CAMP.lvl==LADDER.length-1?'CHAMPION!':'YOU WIN','ENTER: '+$('rematch').textContent.toUpperCase()+'   C: CHARACTER SELECT')}
   ultBanner()}
  requestAnimationFrame(loop)}

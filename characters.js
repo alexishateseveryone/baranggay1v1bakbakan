@@ -97,7 +97,7 @@ let dirty=0,cur='head',undo=[],redo=[];const wrap=$('wrap');
 function pick(k){cur=k;[...$('parts').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));wrap.querySelector('canvas')?.remove();wrap.append(art[k]);
  $('hint').textContent='Draw this part centered on the red dot, facing right.'+(k=='hand'||k=='foot'?' The back one reuses this art.':'')}
 for(const k in P){const b=document.createElement('button');b.textContent=P[k].n;b.dataset.k=k;b.onclick=()=>pick(k);$('parts').append(b)}
-const out={tc:{}};let OL=1,HQ=0;
+const out={tc:{}};let OL=1,HQ=1;
 function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width/2;c.height=a.height/2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
 // ---------- procedural shading: works on any part, default art, preset cast or hand-drawn, because it only reads the alpha shape ----------
 let SH=0; // built-in sprite shading (ambient occlusion, rim light) is off
@@ -145,10 +145,24 @@ function boostFist(f){const t=FXT*.001,x0=X.h2x,y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,f
  if(ph<.18){const q=ph/.18;g.globalAlpha=1-q;g.strokeStyle='#ffffff';g.lineWidth=3*(1-q)+.5;g.beginPath();g.arc(x,y,20+q*48,0,6.283);g.stroke()}
  g.restore()}
 function trailCols(f){const S=f.set,k=f.alt?1:0,C=S.cc||(S.cc={});if(!C[k]){const fl=f.alt?'hue-rotate(150deg) ':'';try{C[k]={h:spriteCol(tint('hand',fl,S)),f:spriteCol(tint('foot',fl,S))}}catch(e){C[k]={h:'#4aa8ff',f:'#4aa8ff'}}}return C[k]}
-// no automatic outline: the art is kept as drawn, with hard edges (every pixel is fully there or not there)
+// chunky pixel outline: every block of the outline is a darker shade of the part colour right next to it
+const OUT_PX=8,OUT_DARK=.58; // block size in art pixels (bigger = thicker), and how dark (lower = darker)
+function pixelOutline(v,w,h){const B=OUT_PX,cw=Math.ceil(w/B),ch=Math.ceil(h/B),N=cw*ch,solid=new Uint8Array(N),any=new Float64Array(N*4),lit=new Float64Array(N*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!v[i+3])continue;const c=(y/B|0)*cw+(x/B|0),bright=Math.max(v[i],v[i+1],v[i+2])>70;
+  for(const t of bright?[any,lit]:[any]){t[c*4]+=v[i];t[c*4+1]+=v[i+1];t[c*4+2]+=v[i+2];t[c*4+3]++}}
+ for(let c=0;c<N;c++)solid[c]=any[c*4+3]>=B*B*.25?1:0;
+ // colour from the closest blocks, skipping black line art so the outline follows the fill colour
+ const colour=(x,y)=>{for(const t of [lit,any])for(let d=0;d<=3;d++){let r=0,g_=0,b=0,n=0;
+   for(let j=Math.max(0,y-d);j<=Math.min(ch-1,y+d);j++)for(let i=Math.max(0,x-d);i<=Math.min(cw-1,x+d);i++){const k=(j*cw+i)*4;r+=t[k];g_+=t[k+1];b+=t[k+2];n+=t[k+3]}
+   if(n)return[r/n*OUT_DARK,g_/n*OUT_DARK,b/n*OUT_DARK]}return null};
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const c=y*cw+x;
+  if(!(solid[c]||(x&&solid[c-1])||(x<cw-1&&solid[c+1])||(y&&solid[c-cw])||(y<ch-1&&solid[c+cw])))continue;
+  let col;for(let py=y*B;py<Math.min(h,y*B+B);py++)for(let px=x*B;px<Math.min(w,x*B+B);px++){const i=(py*w+px)*4;if(v[i+3])continue;
+   col=col||colour(x,y);if(!col)continue;v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2];v[i+3]=255}}}
+// the art itself is kept as drawn, with hard edges (every pixel is fully there or not there)
 function bakeOutline(a,c,ol,sh=SH){const p=12;c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
  x.drawImage(sh?shade(a):a,p,p);
- try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>110?255:0;x.putImageData(d,0,0)}catch(e){}
+ try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>110?255:0;if(ol)pixelOutline(v,c.width,c.height);x.putImageData(d,0,0)}catch(e){}
  return c}
 function outline(k){delete out.cc;for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
@@ -220,8 +234,27 @@ function drawProp(q,style,x,y,r){if(style!='samurai'&&style!='streetball')return
   line(11,'#14082a',blade);line(5,'#e8f1ff',blade);line(10,'#14082a',()=>{q.moveTo(-16,6);q.lineTo(12,-4)});line(5,'#8f1f2a',()=>{q.moveTo(-16,6);q.lineTo(10,-4)});line(6,'#ffd23f',()=>{q.moveTo(8,-12);q.lineTo(16,6)})}
  else{q.translate(14,4);q.fillStyle='#e8701c';q.beginPath();q.arc(0,0,18,0,7);q.fill();line(3,'#2a1004',()=>{q.arc(0,0,18,0,7);q.moveTo(-18,0);q.lineTo(18,0);q.moveTo(0,-18);q.lineTo(0,18)})}
  q.restore()}
-function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
- g.globalAlpha=.25;g.fillStyle='#1b1035';g.beginPath();g.ellipse(X.tx,4,46-Math.min(30,f.y*.08),6,0,0,7);g.fill();g.globalAlpha=f.ghost||f.alpha||1;
+// ---------- shadow: the fighter's own silhouette laid on the floor ----------
+let SHADOWED=0;
+const SHC=document.createElement('canvas');SHC.width=800;SHC.height=640;
+const SH_FLAT=.3; // how far the shadow stretches along the floor
+function fighterShadow(f){if(!f.X||!f.scr||f.ghost)return;const p=f.X,S=f.scr,q=SHC.getContext('2d');
+ q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,SHC.width,SHC.height);q.imageSmoothingEnabled=false;
+ q.translate(400,500);q.scale(S.dir,1);
+ // same body turns as drawF, so the shadow jumps, spins and lies down with the fighter
+ if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){q.translate(40,-26);q.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));q.translate(0,-70);q.rotate(a);q.translate(0,70)}}
+ if(!f.state&&f.hp>0){q.translate(0,-(p.ly||0));if(p.rz){q.translate(0,-70);q.rotate(p.rz*R);q.translate(0,70)}}
+ q.translate(p.tx,0);q.scale((p.fl<0?-1:1)*Math.max(.35,Math.abs(p.fl)),1);q.translate(-p.tx,0);
+ const put=(n,x,y,r,sx=1,sy=1)=>{const d=P[n];q.save();q.translate(x,y);q.rotate(r*R);q.scale(sx,sy);q.drawImage(tint(n,'',f.set),-d.w/2-3,-d.h/2-3,d.w+6,d.h+6);q.restore()};
+ put('foot',p.f1x,p.f1y-FOOT_LIFT,p.f1r);put('hand',p.h1x,p.h1y,p.h1r);put('torso',p.tx,p.ty,p.tr,2-p.ts,p.ts);put('foot',p.f2x,p.f2y-FOOT_LIFT,p.f2r);put('head',p.hx,p.hy,p.hr);put('hand',p.h2x,p.h2y,p.h2r);
+ if(window.drawProp)drawProp(q,f.style,p.h2x,p.h2y,p.h2r);
+ q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#10081f';q.fillRect(0,0,SHC.width,SHC.height);
+ // the light sits above the middle of the screen: the shadow leans away from it as the fighter moves
+ const lean=.25+Math.max(-.5,Math.min(.5,S.x/(typeof W=='number'?W:800)-.5))*1.3;
+ g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc,S.sc);g.transform(1,0,-lean,SH_FLAT,0,0);
+ g.globalAlpha=.42*(1-Math.min(.6,f.y/500))*(f.alpha||1);g.drawImage(SHC,-400,-500-f.y);g.restore()}
+function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;if(!SHADOWED)fighterShadow(f);g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
+ g.globalAlpha=f.ghost||f.alpha||1;
  g.translate(0,-f.y);if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){g.translate(40,-26);g.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));g.translate(0,-70);g.rotate(a);g.translate(0,70)}}if(!f.state&&f.hp>0){g.translate(0,-(X.ly||0));if(X.rz){g.translate(0,-70);g.rotate(X.rz*R);g.translate(0,70)}}trails=f.trail;const tc=trailCols(f);ARC=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.h;ARCF=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.f;TRAIL_DARK=!f.ghost&&f.meter>=100&&f.hp>0&&(typeof mode=='undefined'||mode=='play')?1:0;ARC_ON=f.ghost?null:smearLimbs(f);
  g.save();g.translate(X.tx,0);g.scale((X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl)),1);g.translate(-X.tx,0);leg(1,1);arm(1,1);
  const tw=P.torso.w,th=P.torso.h;g.save();g.translate(X.tx,X.ty);g.rotate(X.tr*R);g.scale(2-X.ts,X.ts);g.drawImage(tint('torso',TINT,SET),-tw/2-3,-th/2-3,tw+6,th+6);g.restore();

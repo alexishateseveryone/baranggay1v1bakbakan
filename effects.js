@@ -676,9 +676,13 @@ function drawSpecial(real){const e=SFX;if(!e)return;const col=SPECIAL[e.style][1
  if(k<.5&&!e.own)bloom((1-k/.5)*(HQ?.13:.09))}
 // while the move runs, the user burns with fire in its theme colour
 function aura(f,n){f.auraT=FXT+Math.max(450,n*45)}
+const AURA_HOLD=700,AURA_FADE=500; // ms at full strength, then ms to fade out
 // front=0 draws the body of the fire behind the fighter, front=1 the licks that wrap over the legs and shoulders
 function drawAura(f,front){const on=ULT&&ULT.f===f;if(!f.scr||!(on||f.auraT>FXT))return;
- const fade=on?1:clamp((f.auraT-FXT)/300),col=SPECIAL[f.style][1],S=f.scr,u=S.sc,t=FXT/1000,x=S.x,gy=S.gy-(f.y||0)*u;
+ // the fire flares when the special starts, then burns out, even though the move keeps going
+ if(on&&f.auraU!==ULT){f.auraU=ULT;f.auraS=FXT}
+ const fade=1-clamp((FXT-(f.auraS||0)-AURA_HOLD)/AURA_FADE);if(fade<=0)return;
+ const col=SPECIAL[f.style][1],S=f.scr,u=S.sc,t=FXT/1000,x=S.x,gy=S.gy-(f.y||0)*u;
  const tongue=(i,age,px,py,r,a)=>{const hot=clamp(1-age*3),b=g.globalAlpha;puffAt(px,py,r,col,a*(1-age),Math.sin(t*7+i)*.5,i,1.75);
   g.globalCompositeOperation='lighter';puffAt(px,py+r*.3,r*.62,col,a*(1-age)*.7,i+t*3,i+1,1.6);if(hot)puffAt(px,py+r*.5,r*.4,'#ffe9b0',a*hot*.75,i,i+2,1.5);g.globalCompositeOperation='source-over'};
  g.save();

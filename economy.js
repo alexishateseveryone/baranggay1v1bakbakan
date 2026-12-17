@@ -34,10 +34,13 @@ function wallet(){renderShop();lsSet('gb-eco',JSON.stringify(ECO));$('wallet').i
 const storyStart=()=>{buildRun();const i=RUN.findIndex(r=>!ECO.beat[r.s.key]);return i<0?0:i};
 const storyLabel=()=>{const r=RUN[CAMP.lvl],n=RUN.filter(x=>x.lv==r.lv);return 'STAGE '+r.lv+' · '+(r.boss?'BOSS ':'FIGHT ')+(n.indexOf(r)+1)+'/'+n.length};
 function storyFoe(i){const r=RUN[i],c=castList().find(x=>x.style==r.s.key)||castList()[i%10];return{...c,style:r.s.key,name:(r.boss?'BOSS ':'')+(c.style==r.s.key?c.name:r.s.n)}}
-// CPU skill rises with the stage; bosses are sharper, Freedom is past the normal scale
-function storySkill(){const r=RUN[Math.min(CAMP.lvl,RUN.length-1)];if(r.lv==7)return 1.2;const n=RUN.filter(x=>x.lv==r.lv&&!x.boss),j=n.indexOf(r),st=r.lv-1;
- return Math.min(1.2,.35+.09*st+.02*(r.boss?n.length+(RUN.filter(x=>x.lv==r.lv&&x.boss).indexOf(r)):j)+(r.boss?.18:0))}
-const storyDmg=()=>{const r=RUN[CAMP.lvl];return r.lv==7?.25:r.lv==6?.12:0};
+// CPU skill climbs one ladder across the whole story: each normal fight adds 1 step, each boss adds 2.5,
+// and the first fight of a new stage is as hard as the boss you just beat. Freedom sits far above the ladder.
+const STORY_FROM=.35,STORY_TO=1.1,FINAL_SKILL=1.5;
+const stepsTo=i=>RUN.slice(1,i+1).reduce((n,r,k)=>n+(r.boss?2.5:RUN[k].lv==r.lv?1:0),0);
+const storyNow=()=>Math.min(CAMP.lvl,RUN.length-1),storyFinal=()=>RUN[storyNow()].lv==7;
+function storySkill(){if(storyFinal())return FINAL_SKILL;const last=RUN.reduce((a,r,i)=>r.lv<7?i:a,0);
+ return STORY_FROM+(STORY_TO-STORY_FROM)*stepsTo(storyNow())/(stepsTo(last)||1)}
 function matchEnd(){if(window.ONL&&ONL.on||PVP||WATCH||train||R_.win)return;
  if(!CAMP.on){reward('Victory!',{p:500,g:0,t:0,got:[]});return}
  const r=RUN[CAMP.lvl],m=r.boss?3:1,o=ECO.pot;if(!ECO.beat[r.s.key])o.got.push(r.s.n);ECO.beat[r.s.key]=1;
@@ -61,9 +64,6 @@ $('slots').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)
  e.stopPropagation();buy('slot'+i,SLOT_PRICE,'p','slot '+(i+1),()=>{ECO.slots[i]=1;renderHall()})},true);
 $('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||styleOpen(b.dataset.s))return;e.stopPropagation();const s=stageOf(b.dataset.s);
  if(!ECO.beat[s.key])toast('Beat '+s.n+' in Story first');else buy(s.key,s.price,'g',s.n,()=>ECO.own[s.key]=1)},true);
-// late stages hit harder (stage 6: +12%, Freedom: +25%)
-let lastHp=0;(function hard(){requestAnimationFrame(hard);if(!CAMP.on||mode!='play'||!storyDmg()){lastHp=0;return}
- if(P1.hp<lastHp)P1.hp=Math.max(0,P1.hp-(lastHp-P1.hp)*storyDmg());lastHp=P1.hp})();
 $('mbox').querySelector('header').insertAdjacentHTML('afterend','<div id="wallet"></div>');wallet();mark();
 document.body.insertAdjacentHTML('beforeend','<div id="reward" class="hide" role="dialog" aria-modal="true"><div><h2 id="rwT"></h2><div id="rwB"></div><button id="rwOk" class="pri">Claim</button></div></div>');
 $('rwOk').onclick=()=>$('reward').classList.add('hide');

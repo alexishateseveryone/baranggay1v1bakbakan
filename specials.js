@@ -46,7 +46,7 @@ const SIGNATURE={
  lucha:()=>[B(280,{fl:-1,tr:24,h1x:-30,h1y:-110,h2x:50,h2y:-110,...base},{g:260,blur:1}),B(220,Cl[0][1],{g:200}),B(150,Cl[1][1],{g:70,h:2,j:'h2',blur:1}),B(260,MOVE.run({c:0}),{g:-150,blur:1}),...HIT('dropkick',2,{g:90,y:30},200,110),B(220,{by:30,ts:.76,...base},{y:0,g:190}),B(320,{tr:-10,h1x:-70,h1y:-200,h2x:70,h2y:-200,f1x:-30,f1y:-20,f2x:30,f2y:-20},{y:280,g:130,charge:'h2'}),B(220,FLY,{y:34,g:26,h:3,j:'h2',big:1.8,down:1,crack:2,blur:1})]};
 // name, theme color, finisher effect
 const SPECIAL={brawler:['Jeepney Crash','#ffcf3a'],boxer:['Dempsey Roll','#ff3b30'],karate:['Great Wave Chop','#39c6ff'],muay:['Burning Elbow','#ff7a18'],capoeira:['Samba Cyclone','#3ddc84'],drunken:['Fireworks Headbutt','#ff5fd2'],cocky:['Final Encore','#d58bff'],taekwondo:['Thunder 540','#7fe3ff'],kungfu:['Golden Dragon Palm','#ffd23f'],arnis:['Sinawali Cross','#ffb347'],wrestler:['Volcano Bomb','#ff4a1c'],sumo:['Heaven Palm','#ffe9b0'],ninja:['Blood Moon Cut','#ff2d55'],kickbox:['Comet Kick','#ffa62b'],wingchun:['Glass Breaker Inch','#bff4ff'],lucha:['Fiesta Plancha','#ffd400']};
-function beginUlt(f){const o=f.opp,beats=SIGNATURE[f.style]();beats.push(B(760,beats[beats.length-1].p,{}));SFX=null;PROJ=null;
+function beginUlt(f){const o=f.opp,beats=SIGNATURE[f.style]();{const z=beats[beats.length-1];beats.push(B(760,z.p,z.free?{free:z.free}:{}))}SFX=null;PROJ=null;
  let sum=0;for(const b of beats)if(b.h&&b.h<3)sum+=b.h;
  f.y=f.vy=f.sq=f.vx=0;f.state='';f.auto=[];
  ULT={f,t:0,i:0,bt:0,beats,sum,dir:f.scr.dir,hist:[],stance:full(ST[f.style].idle(0)),from:full(ST[f.style].idle(0)),v:{g:200,s:0,y:0,oy:0}};
@@ -73,14 +73,16 @@ function ultStep(dt){const U=ULT,f=U.f,o=f.opp,s=dt/1000;U.t+=dt;f.c+=s;if(PROJ&
  if(U.entered!==U.i){U.entered=U.i;
   if(b.tp){for(const k of ['g','s','y','oy'])if(b[k]!=null)U.v0[k]=b[k];f.X=null}
   if(b.ox&&o){const off=typeof OFF=='undefined'?0:OFF.x,x=o.p.x+off,lim=typeof AREA=='undefined'?330:AREA.x-30;U.ox0=o.p.x;U.ox1=Math.max(Math.min(x,-lim),Math.min(Math.max(x,lim),x+U.dir*b.ox))-off}
-  if(b.in)b.in(U)}
- U.bt+=dt;const u=Math.min(1,U.bt/b.d),e=ease(u),pose=full(b.p),now={};KEYS.forEach(k=>now[k]=U.from[k]+(pose[k]-U.from[k])*e);if(b.pc)now.by+=Math.sin(U.bt/38)*u*3;if(b.pc||b.proj)projBeat(U,b,u);
+  U.orz0=U.orz||0;if(b.in)b.in(U)}
+ U.bt+=dt;const u=Math.min(1,U.bt/b.d),e=b.ez?EASE[b.ez](u):ease(u),pose=full(b.p),now={};KEYS.forEach(k=>now[k]=U.from[k]+(pose[k]-U.from[k])*e);if(b.pc)now.by+=Math.sin(U.bt/38)*u*3;if(b.pc||b.proj)projBeat(U,b,u);
  for(const k of ['g','s','y','oy'])U.v[k]=U.v0[k]+((b[k]??U.v0[k])-U.v0[k])*e;
  if(b.ox&&o&&!U.done)o.p.x=U.ox0+(U.ox1-U.ox0)*e;
  U.blur=b.blur;f.y=U.v.y+(b.arc?Math.sin(u*Math.PI)*b.arc:0);f.alpha=b.hide?.07:0;f.big=b.big?{j:b.j,k:b.big}:null;
  if(b.d>200&&!b.charge&&U.i==U.beats.length-1)f.big=null;
+ if(b.free&&o)b.free(U,u,e);
  if(o){f.p={x:o.p.x-U.dir*U.v.g,z:o.p.z+U.v.s};
-  if(!U.done){o.y=U.v.oy;o.state=o.y>8?'air':'';o.vy=o.y>8?650:0;o.stun=U.landed&&!o.blk?120:0;o.hurt-=dt;o.c+=s;spring(o,resolve(o.pose()),s)}
+  if(!U.done){o.y=U.v.oy;o.state=o.y>8?'air':'';o.vy=o.y>8?650:0;o.stun=U.landed&&!o.blk?120:0;o.hurt-=dt;o.c+=s;if(b.orz!=null)o.state='';spring(o,resolve(o.pose()),s);if(b.orz!=null)o.X.rz=U.orz=U.orz0+(b.orz-U.orz0)*e;else U.orz=0}
+   if(b.tick&&!U.done)b.tick(U,dt);
   else{if(o==P1||(PVP&&o==BOT)){o.iv=[0,0];o.blk=0}o.mv=o.ss=0;o.step(dt,f)}}
  spring(f,resolve(now),s);
  if(b.charge){const S=f.scr,P0=resolve(now),x=S.x+S.dir*P0[b.charge+'x']*S.sc,y=S.gy+(P0[b.charge+'y']-f.y)*S.sc;f.big={j:b.charge,k:1+u*.9};for(let i=0;i<3;i++){const a=Math.random()*7,r=50+Math.random()*70;fx.push({t:'s',x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:-Math.cos(a)*r*4,vy:-Math.sin(a)*r*4,col:pickC([SPECIAL[f.style][1],SPECIAL[f.style][1],'#fff']),l:1,life:230})}}
@@ -88,7 +90,7 @@ function ultStep(dt){const U=ULT,f=U.f,o=f.opp,s=dt/1000;U.t+=dt;f.c+=s;if(PROJ&
  if(u<1)return;
  if(b.crack&&mode=='play'){smashGround((o||f).p.x,(o||f).p.z,b.crack>1?1.15:.75);shake=Math.max(shake,22)}
  if(b.out)b.out(U);
- if(b.h){ultStrike(b);if(ULT!==U)return}
+ if(b.h){ultStrike(b);if(ULT!==U)return;if(b.lag)freeze=Math.max(freeze,b.lag)}
  U.from=now;U.v0={...U.v};U.bt=0;if(++U.i>=U.beats.length)endUlt()}
 // short afterimages on the fast beats only
 function clones(){const U=ULT;if(!U||!U.blur)return[];const f=U.f,o=f.opp;
@@ -935,5 +937,182 @@ const afn=()=>{const fast=['slash','abaniko','slash'],crit=['backfist','cross','
  return L};
 REGK.arnis[1]={...REGK.arnis[1],name:'Twelve Strike',col:'#ffb347',light:'#fff0d0',fn:afn};
 }
+
+// ================= BRAWLER: Jeepney Crash, Tambay Uprising, Mega Overhead =================
+{const S=window.SPECIALS,walk=(c,d)=>MOVE.walk({c,style:'brawler'},d),P=m=>strikeOf(m)[1];
+const J=m=>strikeOf(m)[2].replace('!',''),LOW_={by:40,ts:.8,tr:30,h1x:30,h1y:-70,h2x:56,h2y:-64,f1x:-52,f2x:44};
+const GUARD={by:12,tr:8,h1x:26,h1y:-128,h2x:46,h2y:-124,f1x:-36,f2x:30};
+const SKY={by:-20,tr:-18,ts:1.22,hr:-24,h1x:56,h1y:-236,h1r:-90,h2x:-10,h2y:-90,f1x:-20,f1y:-18,f2x:28,f2y:-52};
+// ---- special 1: Jeepney Crash ----
+// the body is dragged along the floor, ripping a trench behind it
+const dragOn=U=>{const o=foe(U);U.skid=skidStart(o.p.x,o.p.z);U.dust=0};
+const drag=(U,dt)=>{const o=foe(U),d=face(U);skidAdd(U.skid,o.p.x,o.p.z,1);shake=Math.max(shake,11);
+ if((U.dust-=dt)>0)return;U.dust=34;const x=o.p.x,z=o.p.z;
+ cloud(x,z,{r:rnd(22,34),life:1100,vx:-d*rnd(40,140),vh:rnd(30,110)});rock(x,z,{r:rnd(3,8),h:4,vx:-d*rnd(60,260),vz:rnd(-140,140),vh:rnd(180,420),life:2600});
+ const q=view(x,z);live(240,(k,t,seed)=>{add();sparkSpray(q.x,q.gy-6,q.sc,t,{n:14,dir:d>0?-2.6:-.54,cone:.9,v:760,life:.24,col:'#ffb340',core:'#ffffff',seed,floor:q.gy});norm()})};
+// the critical-hit flash, star burst and jolt
+const crit=col=>U=>{const o=U.f.opp;if(!o||o.blk||!o.scr)return;const q=o.scr,y=q.gy-(80+o.y)*q.sc;IMPLAST=-1e9;impactHit('crit',q.x,y,col);burst(q.x,y,col,1,'CRIT!',0,q.gy,q.sc);shake=Math.max(shake,30)};
+const jeep=()=>{const L=[B(200,GUARD,{g:110,s:0,y:0,oy:0})];
+ for(let i=1;i<=6;i++)L.push(B(150,walk(i*.095,-1),{g:110+i*32,ez:'lin'}));
+ // after the hit the body slides on its back while the user stays put
+ const slide={in:U=>{const o=U.f.opp;if(!o)return;U.sl={x:o.p.x,fx:U.f.p.x};dragOn(U)},
+  free:(U,u,e)=>{const o=U.f.opp;if(!o||!U.sl)return;o.p={x:Math.max(-290,Math.min(290,U.sl.x+U.dir*240*e)),z:o.p.z};U.v.g=(o.p.x-U.sl.fx)*U.dir;
+   Object.assign(o,{state:'down',down:900,y:0,vy:0,vx:0,heavy:0});if(u<.85)drag(U,16)}};
+ L.push(B(560,COCK,{g:302,in:from}),
+  B(110,ANIM.dropkick[1][1],{g:74,y:12,ez:'in',h:3,j:'f2',big:2.6,blur:1,lag:240,crack:1,in:from,out:both(trailTo('#ffcf3a'),crit('#ffcf3a'))}),
+  B(120,ANIM.dropkick[1][1],{g:74,y:12}),
+  B(700,ANIM.dropkick[2][1],{y:0,...slide}),
+  B(300,GUARD,{}));
+ return L};
+S.BASE.brawler.sig=SIGNATURE.brawler=jeep;
+{const old=S.BASE.brawler.fin;S.BASE.brawler.fin=(k,e,t)=>old(k,e,t+.16)}
+// ---- special 2: Tambay Uprising ----
+const uprising=()=>{let G=58;const L=[];
+ // a beat that moves the opponent to gap g while the user stays planted
+ const mv=(d,p,g_,o={})=>{L.push(B(d,p,{g:g_,ox:g_-G,s:0,...o}));G=g_};
+ const HOLDF={by:34,tr:40,hx:16,h1x:40,h1y:-92,h2x:56,h2y:-96,f1x:-50,f2x:44},HOLDB={by:34,tr:-36,hx:-16,h1x:-56,h1y:-92,h2x:-42,h2y:-96,f1x:-44,f2x:50},
+  UPF={by:8,tr:14,h1x:46,h1y:-160,h2x:60,h2y:-166,f1x:-46,f2x:40},UPB={by:8,tr:-18,h1x:-46,h1y:-160,h2x:-32,h2y:-166,f1x:-40,f2x:46};
+ // dash and body blow
+ L.push(B(300,COCK,{g:190,s:0,y:0,oy:0}),B(150,DUCKL,{g:90,blur:1,in:from,out:trailTo('#ff8a1f')}),
+  B(90,wind('bodyblow'),{g:66,blur:1}),B(60,P('bodyblow'),{g:G,h:2,j:'h1',big:2,blur:1,out:atFoe((p,d)=>swipe(p,d,0,'#ff8a1f','#fff0c0',1.5,340),70)}));
+ // the body blow sends them sliding, then walk them down
+ mv(380,P('bodyblow'),210,{oy:0});
+ for(let i=1;i<=5;i++)L.push(B(190,walk(i*.095,1),{g:210-i*22,ez:'lin'}));G=100;
+ // grab the legs
+ L.push(B(220,DUCKL,{g:G}));mv(260,HOLDF,115,{oy:-40,orz:-90});
+ // three Hulk slams: front to back, back to front, front to back
+ for(const side of [-1,1,-1]){const front=-side;
+  mv(130,front>0?UPF:UPB,front*80,{oy:110,orz:-45*front,ez:'lin',blur:1});
+  mv(110,LIFT,0,{oy:175,orz:0,ez:'lin',blur:1});
+  mv(90,side>0?UPF:UPB,side*80,{oy:110,orz:45*-side,ez:'lin',blur:1});
+  mv(90,side>0?HOLDF:HOLDB,side*115,{oy:-40,orz:-90*side,ez:'in',h:2,j:'h2',crack:1,blur:1});
+  mv(170,side>0?HOLDF:HOLDB,side*115,{oy:-40,orz:-90*side})}
+ // swing them round and stand them up in front
+ mv(200,LIFT,0,{oy:175,orz:0,ez:'lin'});mv(280,GUARD,62,{oy:0,orz:0});
+ // uppercut, watch them fly, chairs when they land
+ L.push(B(230,wind('uppercut'),{g:58,charge:'h1'}),
+  B(80,P('uppercut'),{g:54,oy:120,h:2,j:'h1',big:2.6,blur:1,out:atFoe((p,d)=>swipe(p,d,-1.4,'#ff8a1f','#fff0c0',2,420),110)}),
+  B(430,SKY,{oy:340,orz:-40}),
+  B(520,GUARD,{oy:-30,orz:-90,ez:'in',h:3,j:'h2',down:1,crack:2}));
+ return L};
+S.REG.brawler[1].fn=uprising;
+// ---- special 3: Mega Overhead ----
+const swap=p=>({...p,h1x:p.h2x,h1y:p.h2y,h2x:p.h1x,h2y:p.h1y});
+const mega=()=>{const L=[B(360,COCK,{g:130,s:0,y:0,oy:0}),
+  ...HIT('kick',2,{g:78,big:1.8,blur:1,out:atFoe((p,d)=>swipe(p,d,0,'#ff7a1a','#fff0c0',1.6,340),90)},170,90),
+  B(200,GUARD,{g:74})];
+ // ten overhead punches, both of them moving forward the whole way
+ for(let i=0;i<10;i++){const left=i%2,w=left?swap(wind('overhand')):wind('overhand'),p=left?swap(P('overhand')):P('overhand');
+  L.push(B(90,w,{g:74,ox:12,ez:'lin',blur:1}),
+   B(65,p,{g:68,ox:18,h:1,j:left?'h1':'h2',big:1.8,blur:1,out:both(U=>{const o=foe(U);cloud(o.p.x,o.p.z,{r:rnd(18,28),life:800,vh:40})},atFoe((q,d)=>{fistFx(q,d,'#ff7a1a',1.4);swipe(q,d,1.2,'#ff7a1a','#fff0c0',1,200)},100))}))}
+ L.push(B(650,wind('smash'),{g:96,charge:'h2'}),
+  B(240,LEAP,{g:80,y:170,charge:'h2'}),
+  B(90,P('smash'),{g:62,y:0,ez:'in',h:3,j:'h2',big:3.6,down:1,crack:2,blur:1,out:U=>{const o=foe(U),x=o.p.x,z=o.p.z;
+   for(let i=0;i<5;i++){const a=i/5*TAU;smashGround(x+Math.cos(a)*95,z+Math.sin(a)*55,.8)}
+   for(let i=0;i<(HQ?40:20);i++){const a=rnd(0,TAU),v=rnd(120,420);rock(x,z,{r:i<10?rnd(10,19):rnd(3,8),h:6,vx:Math.cos(a)*v,vz:Math.sin(a)*v*.7,vh:rnd(350,820),life:3800})}
+   shake=Math.max(shake,55)}}));
+ return L};
+Object.assign(S.REG.brawler[2],{name:'Mega Overhead',col:'#ff7a1a',light:'#fff0c0',fn:mega});
+fin('brawler',2,(e,t,u,f)=>{dim('#160800',.5*clamp(t*12)*clamp(1.2-t));add();glowAt(e.x,e.gy,520*u,110*u,'#ff7a1a',clamp(1.3-t));norm();
+ contact(e,t,'#ff7a1a','#fff0c0',1.6,480);for(let i=0;i<3;i++)wave(e.x,e.gy,(t-i*.1)/.8,(420+i*180)*u,u,.24,'#ffd09a');
+ add();sparkSpray(e.x,e.gy,u,t,{n:HQ?110:50,v:1700,col:'#ffb040',core:'#ffffff',seed:91,floor:e.gy});norm();ground(e,t,1.8,560,46);smokeColumn(e.x,e.gy,u,t-.08,18,SOIL[stage][0],220,320,7)});
+// ---- Muay Thai: Eight Limb Storm ----
+// a trench torn in the floor along the angle of the blow (0 = straight ahead)
+const crackAng=(x,z,d,ang,len)=>{const N=14,pts=[],c=Math.cos(ang)*d,n=Math.sin(ang);
+ for(let i=0;i<=N;i++){const j=i&&i<N?rnd(-9,9):0;pts.push({x:x+c*len*i/N-n*j,z:z+n*len*.6*i/N+c*j,w:Math.sin(Math.PI*(.06+.9*i/N))*rnd(.7,1.25)})}
+ GASH.push({pts,age:0,life:9000,mode});while(GASH.length>12)GASH.shift();
+ for(let i=2;i<N;i+=2){const q=pts[i];rock(q.x,q.z,{r:rnd(3,9),h:4,vx:c*rnd(60,240),vz:n*rnd(60,200)+rnd(-70,70),vh:rnd(220,520),life:rnd(2500,3800)});if(i%4==2)cloud(q.x,q.z,{r:rnd(22,34),life:1400,vh:rnd(50,140)})}};
+const breakAt=ang=>U=>{const o=foe(U);smashGround(o.p.x,o.p.z,.55);crackAng(o.p.x,o.p.z,face(U),ang,250)};
+const eight=()=>{const L=[B(420,GUARD,{g:150,s:0,y:0,oy:0})];
+ // move, distance, crack angle, attacker side step
+ [['jab',86,0,14],['cross',80,.3,-14],['elbow',62,-.65,16],['hook',68,.9,-16],['uppercut',58,-1.15,10],['knee',54,.55,-10],['kick',88,-.3,14],['roundhouse',88,1.2,0]].forEach(([m,g_,ang,s_])=>
+  L.push(B(150,wind(m),{g:g_+14,s:s_,blur:1}),B(55,P(m),{g:g_,s:s_*.5,h:1,j:J(m),big:1.9,blur:1,lag:230,out:both(crit('#ff7a18'),breakAt(ang),atFoe((p,d)=>swipe(p,d,ang,'#ff3d2e','#ffc9a0',1.4,300),90))})));
+ // the finishing kick, then the ground drag
+ L.push(B(420,wind('sidekick'),{g:120,s:0,charge:'f2'}),
+  B(80,P('sidekick'),{g:90,h:2,j:'f2',big:2.8,blur:1,lag:300,out:both(crit('#ff3d2e'),breakAt(0),atFoe((p,d)=>swipe(p,d,0,'#ff3d2e','#ffc9a0',2.4,460),100))}),
+  B(700,P('sidekick'),{g:330,ox:240,oy:-40,orz:-90,ez:'io',in:dragOn,tick:drag}),
+  B(150,GUARD,{g:330,oy:-40,orz:-90,h:3,j:'f2',down:1,crack:2}),B(300,GUARD,{}));
+ return L};
+S.REG.muay[1].fn=eight;
+// ---- Capoeira: Carnaval Whirlwind ----
+const BOW_=['#ff3b30','#ff9a14','#ffd400','#3ddc84','#2a9fff','#9a5cff'];
+// a clean rainbow slash along the path of the kicking foot
+const rainbow=(j,side)=>U=>{const f=U.f;if(!f.X)return;const h=Math.max(30,-(f.X[j+'y']||-90)),p=pt(f,(f.X[j+'x']||60)*f.scr.dir*.6,h),d=face(U)*side;
+ live(260,(k)=>{const [x,y,u]=scr(p),go=ease(clamp(k*2.6)),a=1-k*k;g.save();g.translate(x,y);g.scale(d,1);
+  BOW_.forEach((c,i)=>crescent(0,0,(104-i*9)*u,(78-i*7)*u,-.35,-2.3+k*.8,-2.3+3.7*go,11*u,c,a));g.restore()})};
+const STAND2={by:26,tr:10,hr:-22,h1x:-40,h1y:-90,h2x:56,h2y:-120,f1x:-48,f2x:42},
+ HANDSTAND={rz:180,tr:0,h1x:-24,h1y:-165,h2x:28,h2y:-165,f1x:-12,f1y:-24,f2x:16,f2y:-24},
+ SPLIT={rz:178,h1x:-24,h1y:-165,h2x:28,h2y:-165,f1x:-84,f1y:-20,f2x:104,f2y:-30,f2r:-20},
+ THROW={tr:-34,by:20,bx:20,h1x:-60,h1y:-70,h2x:-30,h2y:-80,f1x:-40,f2x:124,f2y:-20,f2r:20};
+const carnival=()=>{const L=[B(360,LOW_,{g:130,s:0,y:0,oy:0}),B(130,wind('flip'),{g:66,blur:1}),
+  // kick them straight up
+  B(90,P('flip'),{g:54,y:30,oy:120,h:2,j:'f2',big:2.2,blur:1,lag:120,out:rainbow('f2',1)}),
+  B(520,STAND2,{g:36,y:0,oy:430,orz:360}),
+  // wait for them to come down
+  B(620,STAND2,{g:14,oy:150,orz:720,ez:'in'})];
+ // eight acrobatic kicks keep them in the air
+ [[SPIN(1,30),'f2'],[ANIM.flip[2][1],'f2'],[SPLIT,'f1'],[ANIM.hurricane[1][1],'f2'],[SPIN(-1,44),'f2'],[P('roundhouse'),'f1'],[SPLIT,'f2'],[P('axe'),'f2']].forEach(([p,j],i)=>{const side=i%2?-1:1;
+  L.push(B(120,i%2?LOW_:DUCKR,{g:side*30,s:side*22,oy:125,orz:720+i*90+45,blur:1,ez:'in'}),
+   B(75,p,{g:side*22,s:side*10,y:i%3==1?50:0,oy:205,orz:720+(i+1)*90,h:1,j,big:1.8,blur:1,lag:60,out:rainbow(j,side)}))});
+ L.push(B(300,LOW_,{g:0,s:0,y:0,oy:270,orz:1440}),
+  // catch them on the feet, then hurl them down
+  B(380,HANDSTAND,{g:4,oy:118,orz:1530,ez:'in',out:rainbow('f2',1)}),
+  B(420,HANDSTAND,{g:4,oy:118,orz:1530}),
+  B(130,THROW,{g:105,oy:95,orz:2250,ez:'lin',blur:1,out:rainbow('f2',-1)}),
+  // slow motion just above the floor, still spinning
+  B(200,THROW,{g:112,oy:62,orz:2790,ez:'lin',blur:1,in:U=>{punch=Math.max(punch,.09);rainbow('f2',1)(U)}}),
+  B(70,THROW,{g:115,oy:-30,orz:2970,ez:'lin',h:3,j:'f2',down:1,crack:2,out:breakAt(0)}),B(300,STAND2,{}));
+ return L};
+S.REG.capoeira[1].fn=carnival;
+// ---- Capoeira: Jungle Roda ----
+const lerp=(a,b,t)=>a+(b-a)*t,lim=(v,m)=>Math.max(-m,Math.min(m,v));
+// move both fighters on their own paths: plan() returns where the user and the opponent should end up
+const move=(plan)=>({in:U=>{const o=U.f.opp;if(!o)return;const A={x:U.f.p.x,z:U.f.p.z},E={x:o.p.x,z:o.p.z};U.mv={A,E,...plan(U,A,E)};U.mark=pt(U.f)},
+ free:(U,u,e)=>{const o=U.f.opp,m=U.mv;if(!m)return;const E=U.done?{x:o.p.x,z:o.p.z}:{x:lerp(m.E.x,m.E1.x,e),z:lerp(m.E.z,m.E1.z,e)},ax=lerp(m.A.x,m.A1.x,e),az=lerp(m.A.z,m.A1.z,e);
+  if(!U.done)o.p=E;U.v.g=(E.x-ax)*U.dir;U.v.s=az-E.z}});
+const jungle=()=>{const L=[B(300,SPIN(-1,8),{g:190,s:-40,y:0,oy:0,blur:1}),B(260,LOW_,{g:170,s:40,blur:1})];
+ let kd=Math.random()<.5?-1:1;
+ // wait a beat, a flash dash to the far side of them, then a close kick that sends them somewhere new
+ const rush=(m,last)=>{const set=U=>{kd=Math.random()<.5?-1:1;const o=U.f.opp;if(Math.abs(o.p.x+kd*120)>240)kd=-kd;return kd};
+  L.push(B(130,LOW_,{blur:1}),
+   B(90,LUNGE,{blur:1,...move((U,A,E)=>({A1:{x:E.x-set(U)*54,z:E.z},E1:E})),out:trailTo('#3ddc84')}),
+   B(60,P(m),{h:1,j:J(m),big:2,blur:1,lag:110,out:both(crit('#22d37a'),atFoe((p,d)=>swipe(p,d,rnd(-.8,.8),'#22d37a','#e8ffb0',1.2,240),90))}));
+  // they slide and slow down, and he holds for a moment before going again
+  if(!last)L.push(B(520,P(m),{orz:-45,oy:24,...move((U,A,E)=>({A1:A,E1:{x:lim(E.x+kd*rnd(90,125),240),z:lim(E.z+rnd(-45,45),70)}}))}),
+   B(380,STAND2,{orz:0,oy:0,ez:'io',...move((U,A,E)=>({A1:A,E1:{x:lim(E.x+kd*12,240),z:E.z}}))}))};
+ ['kick','roundhouse','sidekick'].forEach(m=>rush(m));
+ rush('flip',1);
+ // airborne, spinning fast, then drifting down
+ const fly=move((U,A,E)=>({A1:A,E1:{x:lim(E.x+kd*90,240),z:E.z}}));
+ L.push(B(420,STAND2,{oy:330,orz:1440,ez:'lin',...fly}),
+  B(1300,STAND2,{oy:-30,orz:2070,ez:'io'}),
+  B(80,STAND2,{oy:-30,orz:2070,h:3,j:'f2',down:1,crack:1}),
+  );
+ // after the landing both are held still: the enemy stays down where they fell, the user only moves by teleporting
+ const pin=beside=>({in:U=>{const o=U.f.opp;if(!o)return;if(!U.pin)U.pin={x:o.p.x,z:o.p.z,A:{x:U.f.p.x,z:U.f.p.z}};
+   if(beside)U.pin.A={x:U.pin.x>0?U.pin.x-78:U.pin.x+78,z:U.pin.z}},
+  free:U=>{const o=U.f.opp,m=U.pin;if(!o||!m)return;o.p={x:m.x,z:m.z};Object.assign(o,{state:'down',down:900,y:0,vy:0,vx:0,heavy:0});U.v.g=(m.x-m.A.x)*U.dir;U.v.s=m.A.z-m.z}});
+ const MOCK={tr:-20,hr:-26,by:6,h1x:-34,h1y:-84,h2x:56,h2y:-176,h2r:-80,f1x:-38,f2x:34};
+ L.push(B(380,STAND2,{y:0,...pin()}),
+  // blink to where they landed and rub it in
+  B(90,STAND2,{hide:1,...pin(),in:U=>{pin().in(U);blinkFx(pt(U.f),'#3ddc84')}}),
+  B(90,STAND2,{hide:1,...pin(true)}),
+  B(280,MOCK,{...pin(),in:U=>{blinkFx(pt(U.f),'#3ddc84');U.f.banner='HA HA HA!';U.f.bt=1500}}));
+ for(let i=0;i<4;i++)L.push(B(220,i%2?MOCK:{...MOCK,by:16,tr:-10,hr:-14},{...pin()}));
+ // the engine repeats the last pose at the end, so hold them through that too
+ L.push(B(200,MOCK,{...pin()}));
+ return L};
+S.REG.capoeira[2].fn=jungle;
+S.REG.capoeira[2].name='Nonstop Dance';
+// Carnaval landing: the house lights drop and a spotlight finds them
+fin('capoeira',1,(e,t,u,f)=>{const a=clamp(t*9)*clamp((1.45-t)*3),top=e.gy-900*u;dim('#000008',.68*a);add();
+ for(const [w,al] of [[190,.16],[130,.2],[75,.14]]){g.globalAlpha=a*al;g.fillStyle='#fff4d0';g.beginPath();g.moveTo(e.x-w*.18*u,top);g.lineTo(e.x+w*.18*u,top);g.lineTo(e.x+w*u,e.gy);g.lineTo(e.x-w*u,e.gy);g.fill()}
+ g.globalAlpha=a*.45;g.fillStyle='#fff4d0';g.beginPath();g.ellipse(e.x,e.gy,190*u,42*u,0,0,TAU);g.fill();g.globalAlpha=1;glowAt(e.x,e.gy,260*u,60*u,'#ffe9a0',a*.8);norm();ground(e,t,.7,200,6)});
+// Nonstop Dance landing: just the dust
+fin('capoeira',2,(e,t,u,f)=>{ground(e,t,.6,170,4)});
+// the dancer always turns to face the opponent during Nonstop Dance
+{const df=drawF;drawF=function(f){const U=ULT;if(U&&U.f===f&&f.style=='capoeira'&&(f.ult|0)==2&&f.opp&&f.opp.scr&&f.scr){const d=f.opp.scr.x-f.scr.x;if(Math.abs(d)>14)f.scr.dir=d>0?1:-1}df(f)}}
+// make room on the stage for the long walk, drag and advance
+const eng=beginUlt;beginUlt=function(f){eng(f);const o=f.opp;if(!ULT||!o)return;const k=f.style,n=f.ult|0,to=k=='brawler'?(n?-60:20):k=='muay'&&n==1?-60:k=='capoeira'&&n?0:null;if(to!=null)o.p.x=ULT.dir*to}}
 
 })();
