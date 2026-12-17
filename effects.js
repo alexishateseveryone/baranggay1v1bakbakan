@@ -682,11 +682,11 @@ function drawAura(f,front){const on=ULT&&ULT.f===f;if(!f.scr||!(on||f.auraT>FXT)
  // the fire flares when the special starts, then burns out, even though the move keeps going
  if(on&&f.auraU!==ULT){f.auraU=ULT;f.auraS=FXT}
  const fade=1-clamp((FXT-(f.auraS||0)-AURA_HOLD)/AURA_FADE);if(fade<=0)return;
- const col=SPECIAL[f.style][1],S=f.scr,u=S.sc,t=FXT/1000,x=S.x,gy=S.gy-(f.y||0)*u;
+ const col=SPECIAL[f.style][1],S=f.scr,u=S.sc,t=FXT/1000,x=S.x,gy=S.gy-(f.y||0)*u; // gy follows the feet, S.gy is the floor
  const tongue=(i,age,px,py,r,a)=>{const hot=clamp(1-age*3),b=g.globalAlpha;puffAt(px,py,r,col,a*(1-age),Math.sin(t*7+i)*.5,i,1.75);
   g.globalCompositeOperation='lighter';puffAt(px,py+r*.3,r*.62,col,a*(1-age)*.7,i+t*3,i+1,1.6);if(hot)puffAt(px,py+r*.5,r*.4,'#ffe9b0',a*hot*.75,i,i+2,1.5);g.globalCompositeOperation='source-over'};
  g.save();
- if(!front){g.globalCompositeOperation='lighter';glowAt(x,gy,95*u,24*u,col,fade*.9);glowAt(x,gy-75*u,70*u,120*u,col,fade*.4);g.globalCompositeOperation='source-over'}
+ if(!front){g.globalCompositeOperation='lighter';glowAt(x,S.gy,95*u,24*u,col,fade*.9);glowAt(x,gy-75*u,70*u,120*u,col,fade*.4);g.globalCompositeOperation='source-over'}
  const n=front?20:HQ?70:44;
  for(let i=front?100:0;i<(front?100:0)+n;i++){const age=(t*(1.15+seeded(i)*.9)+seeded(i+1))%1,side=seeded(i+2)*2-1,wide=(front?40:56)*u*(1-age*.6);
   const px=x+side*wide+Math.sin(age*9+i+t*4)*9*u*age,py=gy-(front?(i%2?8:95):4)*u-age*(front?80:200)*u*(.6+seeded(i+3)*.6);
@@ -1276,3 +1276,46 @@ function FXWARM(done){try{sprites();noisePuffs()}catch(e){}
  const step=()=>{try{g=cx;const e={x:320,y:150,gy:260,u:.7,d:1};for(let n=0;n<3&&i<jobs.length;n++,i++){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,640,360);jobs[i](.3,e,.3)}}catch(err){i=jobs.length}finally{try{g=keep}catch(e){}}
   if(i<jobs.length)setTimeout(step,16);else{c.width=c.height=1;done&&done()}};step()}
 function FXRELEASE(){for(const k in glowCache)delete glowCache[k];for(const k in PUFFC)delete PUFFC[k];for(const k in SPR)delete SPR[k];for(const b of BLOOM){b.width=b.height=1}}
+// ---------- rage storm: rain, splashes, mist, lightning and thunder while a fighter is under 30 health ----------
+const STORM={k:0,t:0,wait:900,flash:0,bolt:null,age:0,splash:[],hiss:null,noise:null};
+function stormNoise(){if(!STORM.noise){const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;STORM.noise=b}
+ const s=AC.createBufferSource();s.buffer=STORM.noise;return s}
+function stormSound(type,freq){const s=stormNoise(),f=AC.createBiquadFilter(),v=AC.createGain();f.type=type;f.frequency.value=freq;v.gain.value=0;s.connect(f);f.connect(v);v.connect(AC.destination);return{s,f,v}}
+function thunder(){if(!AC||AC.state!='running'||mute)return;const n=stormSound('lowpass',520),t=AC.currentTime+.25+Math.random()*.6,v=n.v.gain;
+ n.f.frequency.setValueAtTime(900,t);n.f.frequency.exponentialRampToValueAtTime(90,t+2.2);
+ v.setValueAtTime(.001,t);v.exponentialRampToValueAtTime(.55,t+.05);v.exponentialRampToValueAtTime(.12,t+.45);v.exponentialRampToValueAtTime(.3,t+.7);v.exponentialRampToValueAtTime(.001,t+2.6);
+ n.s.start(t);n.s.stop(t+2.7)}
+// runs every frame: fades the storm in and out and moves it along
+function stormStep(real){const S=STORM,on=mode=='play'&&!train,rage=on&&[P1,BOT].some(f=>f.hp>0&&f.hp<30),dt=paused?0:real;
+ S.k=!on?0:clamp(S.k+(rage?dt/1400:-dt/2200));S.t+=dt/1000;S.flash=Math.max(0,S.flash-dt/420);S.age+=dt;
+ if(AC&&AC.state=='running'){if(!S.hiss&&S.k>0){S.hiss=stormSound('bandpass',2400);S.hiss.f.Q.value=.4;S.hiss.s.loop=true;S.hiss.s.start()}
+  if(S.hiss)S.hiss.v.gain.value=mute||paused?0:S.k*.09}
+ for(const p of S.splash)p.age+=dt;S.splash=S.splash.filter(p=>p.age<p.life);
+ if(S.k<=0){S.wait=900;S.bolt=null;return}
+ for(let i=Math.round((HQ?3:1)*S.k*(dt/16));i>0;i--)S.splash.push({x:rnd(-620,620),z:rnd(-190,190),age:0,life:rnd(180,420),r:rnd(5,13)});
+ if(S.k>.5&&(S.wait-=dt)<=0){S.wait=rnd(2800,7000);S.age=0;S.flash=1;const x=rnd(W*.08,W*.92),y=H*rnd(.3,.48),B=boltPath(x+rnd(-90,90),-30,x,y,70,rnd(1,99)),m=B[B.length*.4|0];
+  S.bolt={B,br:boltPath(m[0],m[1],m[0]+rnd(-110,110),m[1]+rnd(40,110),30,rnd(1,99))};thunder()}}
+// behind the fighters: darkened sky, lightning, far rain, mist and splashes on the floor
+function stormBack(){const S=STORM,k=S.k;if(k<=0)return;g.save();
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(4,8,20,'+.78*k+')');gr.addColorStop(.55,'rgba(14,24,44,'+.48*k+')');gr.addColorStop(1,'rgba(10,18,34,'+.34*k+')');g.fillStyle=gr;g.fillRect(-60,-60,W+120,H+120);
+ g.globalCompositeOperation='lighter';
+ // the strike flickers twice, lighting the clouds around it
+ if(S.bolt&&S.age<360){const a=(S.age<90||(S.age>150&&S.age<360))?1-S.age/360:.12,e=S.bolt.B[0];glowAt(e[0],20,W*.45,H*.35,'#8fb4ff',a*.8);
+  g.lineCap=g.lineJoin='round';for(const P of[S.bolt.B,S.bolt.br])for(const[w,c,al]of[[14,'#4a6cff',.14],[5,'#9fc0ff',.45],[1.6,'#ffffff',1]]){g.strokeStyle=c;g.lineWidth=P===S.bolt.br?w*.55:w;g.globalAlpha=a*al;g.beginPath();for(const p of P)g.lineTo(p[0],p[1]);g.stroke()}}
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ rainLayer(HQ?150:60,11,.7,.2*k,820,17);
+ // wet floor: ripple rings and a little crown of drops, fixed to the ground
+ g.strokeStyle='#cfe4ff';g.lineWidth=1;for(const p of S.splash){const q=view(p.x,p.z),u=p.age/p.life,r=p.r*q.sc*(.3+u);g.globalAlpha=(1-u)*.6*k;g.beginPath();g.ellipse(q.x,q.gy,r,r*.3,0,0,TAU);g.stroke();
+  if(u<.5){g.beginPath();for(const d of[-1,0,1]){g.moveTo(q.x+d*r*.3,q.gy);g.lineTo(q.x+d*r*.8,q.gy-(1-u*2)*(d?5:9)*q.sc)}g.stroke()}}
+ g.restore()}
+// one sheet of rain as a single path: streaks slant with the gusting wind
+function rainLayer(n,len,width,alpha,speed,seed){const t=STORM.t,lean=.24+.1*Math.sin(t*.7)+.05*Math.sin(t*2.3),h=H+160,w=W+320;
+ g.strokeStyle='#c4dcff';g.lineWidth=width;g.globalAlpha=alpha;g.beginPath();
+ for(let i=0;i<n;i++){const v=speed*(.8+seeded(i+seed)*.4),y=(seeded(i*3+seed)*h+t*v)%h-80,x=((seeded(i*7+seed)*w+t*v*lean)%w)-160,l=len*(.7+seeded(i*5+seed)*.7);g.moveTo(x,y);g.lineTo(x+l*lean,y+l)}
+ g.stroke()}
+// in front of the fighters: near rain, drifting mist and the lightning flash
+function stormFront(){const S=STORM,k=S.k;if(k<=0)return;g.save();g.lineCap='round';
+ for(let i=0;i<(HQ?3:0);i++){const x=((seeded(i+40)*W+S.t*(40+i*13))%(W+600))-300;puffAt(x,H*(.66+seeded(i+41)*.3),150+seeded(i+42)*90,'#9fb6d4',.11*k,i,i,.3)}
+ rainLayer(HQ?130:50,26,1.2,.34*k,1250,61);rainLayer(HQ?36:14,54,2.4,.2*k,1700,137);
+ if(S.flash>0&&IMPON){g.globalCompositeOperation='lighter';g.globalAlpha=S.flash*S.flash*.22*k;g.fillStyle='#b8ceff';g.fillRect(0,0,W,H)}
+ g.restore()}

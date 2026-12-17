@@ -98,7 +98,8 @@ function pick(k){cur=k;[...$('parts').children].forEach(b=>b.classList.toggle('o
  $('hint').textContent='Draw this part centered on the red dot, facing right.'+(k=='hand'||k=='foot'?' The back one reuses this art.':'')}
 for(const k in P){const b=document.createElement('button');b.textContent=P[k].n;b.dataset.k=k;b.onclick=()=>pick(k);$('parts').append(b)}
 const out={tc:{}};let OL=1,HQ=1;
-function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width/2;c.height=a.height/2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
+const SPR_SCALE=.5; // sprite resolution: raise to .75 for sharper fighters, at the cost of speed
+function tint(n,f,set=out){const key=n+'|'+f;let c=set.tc[key];if(!c){const a=set[n];c=set.tc[key]=document.createElement('canvas');c.width=a.width*SPR_SCALE;c.height=a.height*SPR_SCALE;const x=c.getContext('2d');x.imageSmoothingQuality='high'; /* shrunk smoothly once, then cached */if(f)x.filter=f;x.drawImage(a,0,0,c.width,c.height)}return c}
 // ---------- procedural shading: works on any part, default art, preset cast or hand-drawn, because it only reads the alpha shape ----------
 let SH=0; // built-in sprite shading (ambient occlusion, rim light) is off
 function shade(a){const w=a.width,h=a.height,mkc=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},s=mkc(),x=s.getContext('2d');x.drawImage(a,0,0);
@@ -122,7 +123,7 @@ function inkOf(a){try{const s=document.createElement('canvas');s.width=s.height=
 function spriteCol(a){try{const s=document.createElement('canvas');s.width=s.height=16;const x=s.getContext('2d');x.drawImage(a,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let r=0,g_=0,b=0,n=0;
  for(let i=0;i<d.length;i+=4){if(d[i+3]<200||Math.max(d[i],d[i+1],d[i+2])<80)continue;r+=d[i];g_+=d[i+1];b+=d[i+2];n++}if(!n)return'#4aa8ff';const L=m=>('0'+Math.min(255,m|0).toString(16)).slice(-2),lift=v=>v+(255-v)*.12;return'#'+L(lift(r/n))+L(lift(g_/n))+L(lift(b/n))}catch(e){return'#4aa8ff'}}
 // boosted (power gauge full): both fists pulse with a hot glow and a ring
-function boostFist(f){const t=FXT*.001,x0=X.h2x,y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,fl=FXT/50|0,R=(a,k)=>seeded(a+fl*k)-.5,x=x0+R(1,3)*8*(.4+sw),y=y0+R(2,3)*8*(.4+sw),r=24+38*sw+6*Math.sin(t*110);
+function boostFist(f,floor){const t=FXT*.001,x0=X.tx+(X.h2x-X.tx)*(X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl)),y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,fl=FXT/50|0,R=(a,k)=>seeded(a+fl*k)-.5,x=x0+R(1,3)*8*(.4+sw),y=y0+R(2,3)*8*(.4+sw),r=24+38*sw+6*Math.sin(t*110);
  g.save();g.globalCompositeOperation='lighter';
  glowAt(x,y,r*1.5,r*1.5,ARC,.45+.4*sw);glowAt(x,y,r*.8,r*.8,ARC,.8);glowAt(x,y,r*.38*(.8+.4*seeded(fl)),r*.38*(.8+.4*seeded(fl)),'#ffffff',.6+.4*sw);
  // energy dragged into the fist as it swells
@@ -132,38 +133,31 @@ function boostFist(f){const t=FXT*.001,x0=X.h2x,y0=X.h2y,ph=(t*7.5)%1,sw=ph*ph,f
  for(let k=0;k<2+(sw*3|0);k++){const a=seeded(k*5+fl)*6.283,L=22+sw*34+seeded(k+fl*7)*16;g.beginPath();g.moveTo(x,y);for(let s=1;s<=3;s++){const q=s/3,o=R(k*9+s,11)*18;g.lineTo(x+Math.cos(a)*L*q-Math.sin(a)*o,y+Math.sin(a)*L*q+Math.cos(a)*o)}
   g.strokeStyle=ARC;g.lineWidth=3.4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.2;g.stroke()}
  // anime power-up zaps: random bolts leave the fist and hit the ground around the fighter, a different set every few frames
- {const w=FXT/55|0,gy=f.y,n=seeded(w*1.7)<.2?0:1+(seeded(w*3.1)>.55)+(seeded(w*5.3)>.85);
-  for(let k=0;k<n;k++){const s=w*13+k*41,sd=seeded(s)<.5?-1:1,gx=X.tx+sd*(30+seeded(s+1)*120),bx=x+(seeded(s+2)-.5)*14,by=y+(seeded(s+3)-.5)*14,B=boltPath(bx,by,gx,gy+seeded(s+4)*6-3,34+seeded(s+5)*30,s),a2=.7+.3*seeded(s+6);
+ // the bolts are drawn in floor space, so they always land flat on the ground however the body is turned
+ {const hand=floor.inverse().multiply(g.getTransform()).transformPoint({x,y}),w=FXT/55|0,gy=0,n=seeded(w*1.7)<.2?0:1+(seeded(w*3.1)>.55)+(seeded(w*5.3)>.85);
+  g.save();g.setTransform(floor);
+  for(let k=0;k<n;k++){const s=w*13+k*41,sd=seeded(s)<.5?-1:1,gx=hand.x+sd*(30+seeded(s+1)*120),bx=hand.x+(seeded(s+2)-.5)*14,by=hand.y+(seeded(s+3)-.5)*14,B=boltPath(bx,by,gx,gy+seeded(s+4)*6-3,34+seeded(s+5)*30,s),a2=.7+.3*seeded(s+6);
    g.lineJoin='round';for(const [lw,col,al] of [[9,ARC,.35],[3.4,ARC,.9],[1.4,'#ffffff',1]]){g.globalAlpha=al*a2;g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(const p of B)g.lineTo(p[0],p[1]);g.stroke()}
    // a side branch off the middle of the bolt
    const m=B[(B.length*(.3+seeded(s+7)*.4))|0],br=boltPath(m[0],m[1],m[0]+sd*(20+seeded(s+8)*50),m[1]+(10+seeded(s+9)*50),16,s+3);g.globalAlpha=.7*a2;g.strokeStyle='#ffffff';g.lineWidth=1.2;g.beginPath();for(const p of br)g.lineTo(p[0],p[1]);g.stroke();
    // where it lands: a flat flash on the floor, a crackle that runs along it, and sparks
    g.globalAlpha=1;glowAt(gx,gy,38,12,ARC,.9);glowAt(gx,gy,14,5,'#ffffff',.9);
    g.globalAlpha=.8*a2;g.strokeStyle=ARC;g.lineWidth=1.6;g.beginPath();g.moveTo(gx,gy);for(let q=1;q<=4;q++)g.lineTo(gx+sd*q*(7+seeded(s+10+q)*7),gy+(seeded(s+20+q)-.5)*5);g.stroke();
-   for(let q=0;q<3;q++){const an=-.4-seeded(s+30+q)*2.3,L=6+seeded(s+40+q)*14;g.globalAlpha=.9;g.fillStyle=q%2?'#ffffff':ARC;needle(gx,gy,gx+Math.cos(an)*L,gy+Math.sin(an)*L,1.6)}}}
+   for(let q=0;q<3;q++){const an=-.4-seeded(s+30+q)*2.3,L=6+seeded(s+40+q)*14;g.globalAlpha=.9;g.fillStyle=q%2?'#ffffff':ARC;needle(gx,gy,gx+Math.cos(an)*L,gy+Math.sin(an)*L,1.6)}}
+  g.restore()}
  // the small blast when each swell peaks
  if(ph<.18){const q=ph/.18;g.globalAlpha=1-q;g.strokeStyle='#ffffff';g.lineWidth=3*(1-q)+.5;g.beginPath();g.arc(x,y,20+q*48,0,6.283);g.stroke()}
  g.restore()}
 function trailCols(f){const S=f.set,k=f.alt?1:0,C=S.cc||(S.cc={});if(!C[k]){const fl=f.alt?'hue-rotate(150deg) ':'';try{C[k]={h:spriteCol(tint('hand',fl,S)),f:spriteCol(tint('foot',fl,S))}}catch(e){C[k]={h:'#4aa8ff',f:'#4aa8ff'}}}return C[k]}
-// chunky pixel outline: every block of the outline is a darker shade of the part colour right next to it
-const OUT_PX=8,OUT_DARK=.58; // block size in art pixels (bigger = thicker), and how dark (lower = darker)
-function pixelOutline(v,w,h){const B=OUT_PX,cw=Math.ceil(w/B),ch=Math.ceil(h/B),N=cw*ch,solid=new Uint8Array(N),any=new Float64Array(N*4),lit=new Float64Array(N*4);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!v[i+3])continue;const c=(y/B|0)*cw+(x/B|0),bright=Math.max(v[i],v[i+1],v[i+2])>70;
-  for(const t of bright?[any,lit]:[any]){t[c*4]+=v[i];t[c*4+1]+=v[i+1];t[c*4+2]+=v[i+2];t[c*4+3]++}}
- for(let c=0;c<N;c++)solid[c]=any[c*4+3]>=B*B*.25?1:0;
- // colour from the closest blocks, skipping black line art so the outline follows the fill colour
- const colour=(x,y)=>{for(const t of [lit,any])for(let d=0;d<=3;d++){let r=0,g_=0,b=0,n=0;
-   for(let j=Math.max(0,y-d);j<=Math.min(ch-1,y+d);j++)for(let i=Math.max(0,x-d);i<=Math.min(cw-1,x+d);i++){const k=(j*cw+i)*4;r+=t[k];g_+=t[k+1];b+=t[k+2];n+=t[k+3]}
-   if(n)return[r/n*OUT_DARK,g_/n*OUT_DARK,b/n*OUT_DARK]}return null};
- for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const c=y*cw+x;
-  if(!(solid[c]||(x&&solid[c-1])||(x<cw-1&&solid[c+1])||(y&&solid[c-cw])||(y<ch-1&&solid[c+cw])))continue;
-  let col;for(let py=y*B;py<Math.min(h,y*B+B);py++)for(let px=x*B;px<Math.min(w,x*B+B);px++){const i=(py*w+px)*4;if(v[i+3])continue;
-   col=col||colour(x,y);if(!col)continue;v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2];v[i+3]=255}}}
-// the art itself is kept as drawn, with hard edges (every pixel is fully there or not there)
-function bakeOutline(a,c,ol,sh=SH){const p=12;c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- x.drawImage(sh?shade(a):a,p,p);
- try{const d=x.getImageData(0,0,c.width,c.height),v=d.data;for(let i=3;i<v.length;i+=4)v[i]=v[i]>110?255:0;if(ol)pixelOutline(v,c.width,c.height);x.putImageData(d,0,0)}catch(e){}
- return c}
+// smooth outline: a darker copy of the art is stamped all around a circle behind it, so the edge stays
+// anti-aliased, follows every curve, and takes its colour from the part right next to it
+const OUT_PX=7,OUT_DARK=.5,OUT_STEPS=20; // thickness in art pixels, how dark (lower = darker), smoothness
+function bakeOutline(a,c,ol,sh=SH){const p=12;c.width=a.width+p*2;c.height=a.height+p*2;const x=c.getContext('2d'),art=sh?shade(a):a;
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ if(ol){const d=document.createElement('canvas');d.width=a.width;d.height=a.height;const q=d.getContext('2d');q.drawImage(art,0,0);
+  q.globalCompositeOperation='source-atop';q.fillStyle='rgba(10,4,18,'+(1-OUT_DARK)+')';q.fillRect(0,0,d.width,d.height);
+  for(let i=0;i<OUT_STEPS;i++){const n=i/OUT_STEPS*6.283;x.drawImage(d,p+Math.cos(n)*OUT_PX,p+Math.sin(n)*OUT_PX)}}
+ x.drawImage(art,p,p);return c}
 function outline(k){delete out.cc;for(const q in out.tc)if(q.startsWith(k+'|'))delete out.tc[q];bakeOutline(art[k],out[k]||(out[k]=document.createElement('canvas')),OL);wrap.classList.toggle('done',!!OL)}
 const outAll=()=>{for(const k in P)outline(k)};
 pick('head');outAll();
@@ -239,7 +233,7 @@ let SHADOWED=0;
 const SHC=document.createElement('canvas');SHC.width=800;SHC.height=640;
 const SH_FLAT=.3; // how far the shadow stretches along the floor
 function fighterShadow(f){if(!f.X||!f.scr||f.ghost)return;const p=f.X,S=f.scr,q=SHC.getContext('2d');
- q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,SHC.width,SHC.height);q.imageSmoothingEnabled=false;
+ q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,SHC.width,SHC.height);q.imageSmoothingEnabled=false; // a flat shadow needs no smoothing
  q.translate(400,500);q.scale(S.dir,1);
  // same body turns as drawF, so the shadow jumps, spins and lies down with the fighter
  if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){q.translate(40,-26);q.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));q.translate(0,-70);q.rotate(a);q.translate(0,70)}}
@@ -253,14 +247,14 @@ function fighterShadow(f){if(!f.X||!f.scr||f.ghost)return;const p=f.X,S=f.scr,q=
  const lean=.25+Math.max(-.5,Math.min(.5,S.x/(typeof W=='number'?W:800)-.5))*1.3;
  g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc,S.sc);g.transform(1,0,-lean,SH_FLAT,0,0);
  g.globalAlpha=.42*(1-Math.min(.6,f.y/500))*(f.alpha||1);g.drawImage(SHC,-400,-500-f.y);g.restore()}
-function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;if(!SHADOWED)fighterShadow(f);g.save();g.imageSmoothingEnabled=false;g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);
+function drawF(f){if(!f.X)return;X=f.X;V=f.V;SET=f.set;BIG=f.big;TINT=(f.ghost?'brightness(.35) ':'')+(f.alt?'hue-rotate(150deg) ':'')+(f.hurt>0?'brightness(1.8)':'');const S=f.scr;if(!SHADOWED)fighterShadow(f);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.translate(S.x,S.gy);g.scale(S.sc*S.dir,S.sc);const FLOOR=g.getTransform(); // standing on the ground, before any jump or spin
  g.globalAlpha=f.ghost||f.alpha||1;
  g.translate(0,-f.y);if(f.hp>0||f.state=='crit'||f.state=='skid'){if(f.state=='down'||f.state=='skid'){g.translate(40,-26);g.rotate(-Math.PI/2)}else if(f.state){const a=f.state=='slam'||f.state=='crit'?-1.4:-Math.max(-.2,Math.min(1.3,(1000-f.vy)/1100));g.translate(0,-70);g.rotate(a);g.translate(0,70)}}if(!f.state&&f.hp>0){g.translate(0,-(X.ly||0));if(X.rz){g.translate(0,-70);g.rotate(X.rz*R);g.translate(0,70)}}trails=f.trail;const tc=trailCols(f);ARC=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.h;ARCF=ULT&&ULT.f.style==f.style&&f.atk&&f.atk.n=='special'?SPECIAL[f.style][1]:tc.f;TRAIL_DARK=!f.ghost&&f.meter>=100&&f.hp>0&&(typeof mode=='undefined'||mode=='play')?1:0;ARC_ON=f.ghost?null:smearLimbs(f);
  g.save();g.translate(X.tx,0);g.scale((X.fl<0?-1:1)*Math.max(.35,Math.abs(X.fl)),1);g.translate(-X.tx,0);leg(1,1);arm(1,1);
  const tw=P.torso.w,th=P.torso.h;g.save();g.translate(X.tx,X.ty);g.rotate(X.tr*R);g.scale(2-X.ts,X.ts);g.drawImage(tint('torso',TINT,SET),-tw/2-3,-th/2-3,tw+6,th+6);g.restore();
- leg(2,0);part('head',X.hx,X.hy,X.hr,0,1,0,BIG&&BIG.j=='h'?BIG.k:1);if(f.style=='arnis')stick(1);arm(2,0);if(f.style=='arnis')stick(2);if(window.drawProp)drawProp(g,f.style,X.h2x,X.h2y,X.h2r);g.restore();['f1','h1','f2','h2','h'].forEach(j=>{if(trails&&trails[j])trail(j)});if(TRAIL_DARK&&f.meter>=100&&!f.ghost)boostFist(f);g.restore();if(f.dizzy>0&&f.stun>0&&!f.state)dizzyStars(f);TINT='';TRAIL_DARK=0}
+ leg(2,0);part('head',X.hx,X.hy,X.hr,0,1,0,BIG&&BIG.j=='h'?BIG.k:1);if(f.style=='arnis')stick(1);arm(2,0);if(f.style=='arnis')stick(2);if(window.drawProp)drawProp(g,f.style,X.h2x,X.h2y,X.h2r);g.restore();['f1','h1','f2','h2','h'].forEach(j=>{if(trails&&trails[j])trail(j)});if(TRAIL_DARK&&f.meter>=100&&!f.ghost)boostFist(f,FLOOR);g.restore();if(f.dizzy>0&&f.stun>0&&!f.state)dizzyStars(f);TINT='';TRAIL_DARK=0}
 let myStyle='brawler';
-function doll(q,style,set,x,y,sc,dir,t,filter=''){const p=resolve(full(ST[style].idle(t)));q.save();q.imageSmoothingEnabled=false;q.translate(x,y);q.scale(sc*dir,sc);
+function doll(q,style,set,x,y,sc,dir,t,filter=''){const p=resolve(full(ST[style].idle(t)));q.save();q.imageSmoothingEnabled=true;q.translate(x,y);q.scale(sc*dir,sc);
  q.fillStyle='#0007';q.beginPath();q.ellipse(0,3,48,8,0,0,7);q.fill();
  const part=(n,px,py,r,dark)=>{const d=P[n];q.save();q.translate(px,py);q.rotate(r*R);q.drawImage(tint(n,(dark?'brightness(0.68) ':'')+filter,set),-d.w/2-3,-d.h/2-3,d.w+6,d.h+6);q.restore()};
  const stick=(px,py,r)=>{if(style!='arnis')return;q.save();q.translate(px,py);q.rotate((r-35)*R);q.lineCap='round';for(const [w,c] of [[13,'#14082a'],[8,'#c8873a']]){q.lineWidth=w;q.strokeStyle=c;q.beginPath();q.moveTo(-8,6);q.lineTo(66,-20);q.stroke()}q.restore()};
@@ -328,7 +322,7 @@ async function heroEntry(h){const set={tc:{}},style=ST[h.style]?h.style:'brawler
  for(const k in P){const c=mk(k),im=h.parts&&h.parts[k]?await imgFrom(h.parts[k]):null;if(im)fitPart(c.getContext('2d'),im,c);else defArt(k,c);set[k]=bakeOutline(c,document.createElement('canvas'),1)}
  return{name:h.name||'Unnamed',style,set,img:face(set,style)}}
 // keep roster portraits sharp when the page scales them
-document.head?.insertAdjacentHTML('beforeend','<style>img[src^="data:image"]{image-rendering:pixelated}</style>');
+
 // ---------- your own PNG art ----------
 // assets/characters/default/  head.png (no face, no hair)  face.png (eyes, nose, mouth)  hair.png  torso.png  hand.png  feet.png
 //   Use one skin colour in every PNG: the game swaps it (and its shading) for each character's skin.

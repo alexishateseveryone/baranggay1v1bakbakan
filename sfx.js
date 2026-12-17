@@ -1,9 +1,9 @@
 // Sound effects and commentator, loaded from assets/sfx/*.wav
-// swing: swing, swing2, swing3   hit: hit, heavyhit, crit, groundbreak, special, block
+// swing: swing, swing2   hit: hit, heavyhit, crit, groundbreak, special, block
 // crowd: crowdshout
 // commentator: startmatch, criticalcomment, downcomment, round2, round3
 (()=>{const DIR='assets/sfx/',
- FX={swing:.5,swing2:.5,swing3:.5,hit:.8,heavyhit:.95,crit:.4,groundbreak:1,special:1,crowdshout:.9,hitreal:2.5,heavyhitreal:2.8,critreal:2.5,block:.9},
+ FX={swing:.5,swing2:.5,hit:.8,heavyhit:.95,crit:.4,groundbreak:1,special:1,crowdshout:.9,hitreal:2.5,heavyhitreal:2.8,critreal:2.5,block:.9},
  VO={startmatch:1,round2:1,round3:1},
  // lines with several takes: one is picked at random each time
  GROUPS={criticalcomment:['criticalcomment','criticalcomment1'],downcomment:['downcomment','downcomment1'],specialcomment:['specialcomment','specialcomment1','specialcomment2'],combocomment:['combocomment','combocomment1','combocomment2']},
@@ -24,7 +24,7 @@ const play=(n,vol=1,rate=1)=>{if(mute||mode=='title')return 0;const c=ac(),b=buf
 window.sfx=(n,vol,rate)=>{let ok=play(n,vol,rate);for(const k of LAYER[n]||[])ok=play(k,vol,rate)||ok;return ok};
 // crowd cheer; the gap stops a knockdown and its landing from stacking, force=1 (KO) always plays
 let lastCrowd=-1e9;window.crowd=force=>{const t=performance.now();if(!force&&t-lastCrowd<3000)return;if(sfx('crowdshout'))lastCrowd=t};
-window.swingSfx=()=>{sfx(['swing','swing2','swing3'][Math.random()*3|0])};
+window.swingSfx=()=>{sfx(['swing','swing2'][Math.random()*2|0])};
 // one commentator line at a time; pri=1 (match and round calls) cuts in, the rest wait for a gap
 window.say=(n,pri)=>{if(mute||mode!='play'||train)return;const c=ac(),g0=GROUPS[n]&&GROUPS[n].filter(k=>buf[k]),b=buf[g0?g0[Math.random()*g0.length|0]:n],t=performance.now();if(!c||!b)return;
  if(!pri&&(t<voiceEnd||t-lastVo<1500))return;stopSay();const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=1;s.connect(g).connect(c.destination);s.start();

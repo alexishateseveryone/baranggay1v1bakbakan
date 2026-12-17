@@ -32,7 +32,7 @@ function openMp(){$('mp').classList.remove('hide');view=['mpHome'];showView('mpH
 const closeMp=()=>$('mp').classList.add('hide');
 $('goMulti').onclick=openMp;$('mpClose').onclick=closeMp;
 $('mpBack').onclick=()=>{if(view[view.length-1]=='mpHostV'&&ROLE!='host')closeNet();view.pop();showView(view[view.length-1],0)};
-$('mpKb').disabled=TOUCH;$('mpKbNote').textContent=TOUCH?'PC only: needs a physical keyboard':'1P: WASD + J K L U O H I P.  2P: arrows + 1 to 8';
+$('mpKb').disabled=TOUCH;$('mpKbNote').textContent=TOUCH?'PC only: needs a physical keyboard':'1P: WASD + J K L U O H Y P, I dash.  2P: arrows + 1 to 8, 9 dash';
 $('mpKb').onclick=()=>{if(TOUCH)return;closeMp();PVP=1;openSelect(0)};
 $('mpP2P').onclick=()=>showView('mpNet');
 $('mpHost').onclick=hostGame;$('mpJoin').onclick=()=>{showView('mpJoinV');$('mpJStat').textContent='';setTimeout(()=>$('mpIn').focus(),50)};
@@ -143,7 +143,7 @@ async function joinGame(){const c=$('mpIn').value.trim().toUpperCase(),st=$('mpJ
   conn.on('open',()=>{ok=1;CH=conn;ROLE='join';startHb();toast('Connected');begin('join')});
   conn.on('close',()=>lost('Disconnected from the host'));setTimeout(()=>fail('Timed out. Is the host still waiting on that code?'),12000)})}
 // ================= touch controls =================
-const KM={s:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'jkluohip']},p:{dir:['d','a','s','w'],jump:' ',blk:'shift',btn:[...'jkluohip']}};
+const KM={s:{dir:['d','a','s','w'],jump:' ',blk:'shift',dash:'i',btn:[...'jkluohyp']},p:{dir:['d','a','s','w'],jump:' ',blk:'shift',dash:'i',btn:[...'jkluohyp']}}; // Y = ultimate, I = dash
 const ctx=()=>PVP&&!ONL.on?KM.p:KM.s;
 // stick: appears wherever the left thumb lands
 const zone=H('div',{className:'stickzone'},B),hint=H('div',{className:'stickhint',innerHTML:'MOVE<br>push far<br>to run'},zone),joy=H('div',{className:'joy'},B),knob=H('div',{className:'knob'},joy);
@@ -164,7 +164,8 @@ const arc=(r,deg,size)=>({cx:C.x-r*Math.cos(deg*Math.PI/180),cy:C.y+r*Math.sin(d
 const BT=[['atk','ATTACK',{cx:C.x,cy:C.y,size:98},'#d4202b',c=>c.btn[0],0],
  ['k','STRIKE',arc(120,178,56),'#e2641f',c=>c.btn[1],1],['l','KICK',arc(120,150,56),'#d98a12',c=>c.btn[2],2],['u','LAUNCH \u25B2',arc(120,122,56),'#1597b8',c=>c.btn[3],3],['o','SLAM \u25BC',arc(120,94,56),'#7a3fd0',c=>c.btn[4],4],
  ['jump','JUMP',arc(120,66,56),'#2e9e4e',c=>c.jump],
- ['blk','BLOCK',arc(205,176,60),'#2f6bd8',c=>c.blk],['h','HEAVY',arc(205,150,58),'#c23a8a',c=>c.btn[5],5],['ult','ULT',arc(205,124,76),'',c=>c.btn[6]],['p','GRAB',arc(205,98,58),'#14998a',c=>c.btn[7],7]];
+ ['blk','BLOCK',arc(205,176,60),'#2f6bd8',c=>c.blk],['h','HEAVY',arc(205,150,58),'#c23a8a',c=>c.btn[5],5],['ult','ULT',arc(205,124,76),'',c=>c.btn[6]],['p','GRAB',arc(205,98,58),'#14998a',c=>c.btn[7],7],
+ ['dash','DASH',arc(205,70,58),'#3fb9c9',c=>c.dash]];
 const els={};
 // the pad is sized from the buttons themselves, so the outermost one sits at the edge and none goes past it
 const edge=k=>Math.min(...BT.map(b=>b[2][k]-b[2].size/2)),minX=edge('cx'),minY=edge('cy'),
@@ -185,8 +186,9 @@ let capStyle='',coached=localStorage.getItem('bk-coach');
 function tick(){const play=B.classList.contains('play'),me=ONL.on?ONL.me():P1,want=play?me.style:'';
  if(want!==capStyle){capStyle=want;for(const id in els){const [b,i]=els[id];if(i==null)continue;const n=play?NAME[mv(me,i)]||'':'';b.querySelector('small').textContent=n.length>9?n.slice(0,8)+'.':n}}
  if(play){const u=els.ult[0],m=Math.max(0,Math.min(100,me.meter||0));u.style.setProperty('--m',m);u.classList.toggle('ready',m>=100);u.querySelector('small').textContent=m>=100?'READY':Math.floor(m)+'%'}
+ els.dash[0].style.display=ONL.on?'none':''; // dash is not synced online
  ping.style.display=ONL.on&&play?'block':'none';if(ONL.on&&play)ping.textContent='ping '+pingMs+' ms';
- if(TOUCH&&play&&!coached){coached=1;try{localStorage.setItem('bk-coach',1)}catch(e){}H('div',{className:'coach',innerHTML:'<b>LEFT THUMB</b> moves. Push far to run.<br><b>RIGHT THUMB</b>: the big button attacks, ring buttons are moves.<br>Launch \u25B2 then Slam \u25BC for combos. Grab beats Block.'},B).onanimationend=e=>e.target.remove()}
+ if(TOUCH&&play&&!coached){coached=1;try{localStorage.setItem('bk-coach',1)}catch(e){}H('div',{className:'coach',innerHTML:'<b>LEFT THUMB</b> moves. Push far to run.<br><b>RIGHT THUMB</b>: the big button attacks, ring buttons are moves.<br>Launch \u25B2 then Slam \u25BC for combos. Dash dodges, then attack. Grab beats Block.'},B).onanimationend=e=>e.target.remove()}
  requestAnimationFrame(tick)}tick();
 // ================= install + offline =================
 $('fs').onclick=()=>{try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}};
